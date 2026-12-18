@@ -122,7 +122,7 @@ public final class SchemaGenerator {
 
     /** {@code com.x.Outer$Inner} → {@code Outer.Inner}; generic names lose their packages too. */
     static String shortName(String name) {
-        return name.replaceAll("(?:[a-z_][a-zA-Z0-9_]*\\.)+", "").replace('$', '.');
+        return name.replaceAll("\\b(?:[a-z_][a-zA-Z0-9_]*\\.)+", "").replace('$', '.');
     }
 
     private JsonNode rewriteRefs(JsonNode node) {

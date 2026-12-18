@@ -3,8 +3,8 @@
 Milestones from the spec, section 9. Each one ends green and committed.
 
 - [x] 1. Skeleton — parent POM and all modules compile; the starter's endpoint describes the service; application-service runs
-- [ ] 2. Collect — REST_IN, REST_OUT, KAFKA_IN and schemas, with fixture tests
-- [ ] 3. Bytecode — KAFKA_OUT, SCHEDULED and triggers, with fixture tests
+- [x] 2. Collect — REST_IN, REST_OUT, KAFKA_IN and schemas, with fixture tests (`CollectTest`, 17 tests)
+- [x] 3. Bytecode — KAFKA_OUT, SCHEDULED and triggers, with fixture tests (`BytecodeTest`, 14 tests)
 - [ ] 4. Demo services — the 10 services of section 7
 - [ ] 5. Server — polling, persistence, graph, matching, checks, trace, API, golden test
 - [ ] 6. UI — map, process, table, drawer, search, issues, URL state

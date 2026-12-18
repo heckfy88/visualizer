@@ -24,3 +24,11 @@ Choices made where the spec left room. Newest last.
    types (e.g. `Runnable.run`) are not resolved to app implementations; instead, creating a nested/anonymous app
    class (`new Foo$1`, Kotlin `Foo$bar$1.INSTANCE`) follows all of its methods, and lambdas/method references
    follow their implementation method. This covers anonymous classes, Java and Kotlin lambdas and coroutine bodies.
+8. **UNRESOLVED_URL in practice.** OpenFeign (eager attribute resolution, the default) refuses to start when a client
+   url keeps an unresolved `${...}`, so the warning mostly appears with lazy attribute resolution or clients created
+   by other means. The fixture registers such a client as a plain proxy bean to exercise the path.
+9. **Feign clients are found by bean type**, including already-created JDK proxies (their interfaces are checked for
+   `@FeignClient`), and regardless of package, so shared client libraries count.
+10. **Nested classes** keep their outer class in ids and schema names (`LambdaPublisher$1`, `Events.PaymentDone`).
+11. **Send sites in lambdas** are named after the enclosing method (`lambda$publish$0` → `publish`), so ids stay
+    readable and stable.

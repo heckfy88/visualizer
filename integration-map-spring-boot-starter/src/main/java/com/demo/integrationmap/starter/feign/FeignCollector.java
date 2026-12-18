@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.ValueConstants;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,8 +71,12 @@ public class FeignCollector implements OperationCollector, Ordered {
                     continue;
                 }
                 type = ClassUtils.getUserClass(type);
-                if (type.isInterface() && AnnotatedElementUtils.hasAnnotation(type, FeignClient.class)) {
-                    clients.add(type);
+                // a created client is a JDK proxy: look at the interfaces it implements
+                Class<?>[] candidates = Proxy.isProxyClass(type) ? type.getInterfaces() : new Class<?>[]{type};
+                for (Class<?> candidate : candidates) {
+                    if (candidate.isInterface() && AnnotatedElementUtils.hasAnnotation(candidate, FeignClient.class)) {
+                        clients.add(candidate);
+                    }
                 }
             } catch (Throwable ignored) {
                 // skip beans we can't inspect

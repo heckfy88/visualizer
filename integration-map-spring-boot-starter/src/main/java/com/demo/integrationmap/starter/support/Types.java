@@ -64,7 +64,34 @@ public final class Types {
         if (raw == null || raw == void.class || raw == Void.class) {
             return null;
         }
-        return type.getType() instanceof Class<?> || !type.hasUnresolvableGenerics() ? type.getType() : raw;
+        return concrete(type);
+    }
+
+    /**
+     * A type without type variables: {@code E} resolved through its owner becomes the actual class, and
+     * generic arguments are resolved the same way.
+     */
+    static Type concrete(ResolvableType type) {
+        Class<?> raw = type.resolve();
+        if (raw == null) {
+            return null;
+        }
+        if (type.getType() instanceof Class<?> || raw.isArray()) {
+            return raw;
+        }
+        ResolvableType[] generics = type.getGenerics();
+        if (generics.length == 0) {
+            return raw;
+        }
+        ResolvableType[] resolved = new ResolvableType[generics.length];
+        for (int i = 0; i < generics.length; i++) {
+            Type argument = concrete(generics[i]);
+            if (argument == null) {
+                return raw;
+            }
+            resolved[i] = ResolvableType.forType(argument);
+        }
+        return ResolvableType.forClassWithGenerics(raw, resolved).getType();
     }
 
     /** Nothing can be said about these payloads: String, byte[], Object, maps, JSON trees. */
