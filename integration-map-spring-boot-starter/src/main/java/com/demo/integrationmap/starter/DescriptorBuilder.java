@@ -1,0 +1,253 @@
+package com.demo.integrationmap.starter;
+
+import com.demo.integrationmap.bytecode.BytecodeIndex;
+import com.demo.integrationmap.bytecode.MethodRef;
+import com.demo.integrationmap.bytecode.SendSite;
+import com.demo.integrationmap.bytecode.TriggerWalker;
+import com.demo.integrationmap.model.Descriptor;
+import com.demo.integrationmap.model.Operation;
+import com.demo.integrationmap.model.ServiceInfo;
+import com.demo.integrationmap.model.Warning;
+import com.demo.integrationmap.model.WarningCode;
+import com.demo.integrationmap.starter.schema.SchemaGenerator;
+import com.demo.integrationmap.starter.support.Types;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.core.util.Json;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.boot.autoconfigure.AutoConfigurationPackages;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.util.ClassUtils;
+import org.springframework.util.StringUtils;
+
+import java.io.InputStream;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+
+/**
+ * Builds the descriptor: runs the collectors, indexes app bytecode, finds sends, assigns ids, walks
+ * triggers and generates schemas. Every step is guarded; a failure becomes a SCAN_FAILED warning.
+ */
+public class DescriptorBuilder {
+
+    private static final String VERSION = readVersion();
+
+    private final ConfigurableApplicationContext applicationContext;
+    private final IntegrationMapProperties properties;
+    private final List<OperationCollector> collectors;
+    private final ObjectMapper objectMapper;
+
+    /** Counts of the last build, for the log line. */
+    private String summary = "";
+
+    /**
+     * @param objectMapper the service's ObjectMapper, or null. Only a copy is ever used.
+     */
+    public DescriptorBuilder(ConfigurableApplicationContext applicationContext, IntegrationMapProperties properties,
+                             List<OperationCollector> collectors, ObjectMapper objectMapper) {
+        this.applicationContext = applicationContext;
+        this.properties = properties;
+        this.collectors = collectors;
+        this.objectMapper = objectMapper;
+    }
+
+    public Descriptor build() {
+        ConfigurableListableBeanFactory beanFactory = applicationContext.getBeanFactory();
+        ConfigurableEnvironment environment = applicationContext.getEnvironment();
+        ClassLoader classLoader = applicationContext.getClassLoader() != null
+                ? applicationContext.getClassLoader() : ClassUtils.getDefaultClassLoader();
+        ScanContext context = new ScanContext(beanFactory, environment, classLoader, appPackages(beanFactory));
+
+        for (OperationCollector collector : collectors) {
+            try {
+                collector.collect(context);
+            } catch (Throwable e) {
+                context.warn(WarningCode.SCAN_FAILED, null, null,
+                        collector.name() + " collector failed: " + e + ". The map of this service is incomplete.");
+            }
+        }
+
+        BytecodeScan scan = null;
+        try {
+            scan = BytecodeScan.create(context);
+            for (String failure : scan.failures()) {
+                context.warn(WarningCode.SCAN_FAILED, null, null, "Bytecode analysis: " + failure);
+            }
+        } catch (Throwable e) {
+            context.warn(WarningCode.SCAN_FAILED, null, null,
+                    "Bytecode analysis failed: " + e + ". Kafka sends and triggers are missing.");
+        }
+        if (scan != null) {
+            for (OperationCollector collector : collectors) {
+                try {
+                    collector.afterBytecode(context, scan);
+                } catch (Throwable e) {
+                    context.warn(WarningCode.SCAN_FAILED, null, null, collector.name() + " collector failed: " + e);
+                }
+            }
+        }
+
+        List<OperationDraft> drafts = context.drafts();
+        IdAssigner.assign(drafts);
+        for (OperationDraft draft : drafts) {
+            for (OperationDraft.PendingWarning warning : draft.warnings) {
+                context.warn(warning.code(), draft.id(), warning.location(), warning.message());
+            }
+        }
+
+        if (scan != null) {
+            walkTriggers(context, scan);
+        } else {
+            for (OperationDraft draft : drafts) {
+                if (draft.kind.isEntry()) {
+                    draft.op.triggersComplete = Boolean.FALSE;
+                }
+            }
+        }
+
+        SchemaGenerator schemas = new SchemaGenerator(mapperCopy(), classLoader);
+        for (OperationDraft draft : drafts) {
+            schemas.register(draft.requestType);
+            schemas.register(draft.responseType);
+            if (!draft.payloadUnknown) {
+                schemas.register(draft.payloadType);
+            }
+        }
+        Map<String, JsonNode> schemaMap = schemas.finish();
+        for (String failure : schemas.failures()) {
+            context.warn(WarningCode.SCAN_FAILED, null, null, "Schema generation: " + failure);
+        }
+        for (OperationDraft draft : drafts) {
+            draft.op.request = schemas.ref(draft.requestType, false);
+            draft.op.response = schemas.ref(draft.responseType, false);
+            if (draft.payloadType != null || draft.payloadUnknown) {
+                draft.op.payload = draft.payloadType == null
+                        ? new com.demo.integrationmap.model.TypeRef(null, null, null, Boolean.TRUE)
+                        : schemas.ref(draft.payloadType, draft.payloadUnknown);
+            }
+        }
+
+        List<Operation> operations = new ArrayList<>();
+        for (OperationDraft draft : drafts) {
+            operations.add(draft.op.build());
+        }
+        operations.sort(Comparator.comparing((Operation o) -> o.kind().ordinal()).thenComparing(Operation::id));
+        List<Warning> warnings = new ArrayList<>(context.warnings());
+
+        String name = environment.getProperty("spring.application.name", "application");
+        String contextPath = Types.normalizePath(environment.getProperty("server.servlet.context-path", ""));
+        ServiceInfo service = new ServiceInfo(name, emptyToNull(properties.getTeam()),
+                emptyToNull(properties.getDescription()), contextPath, VERSION);
+        summary = String.format("%d operations (%s), %d schemas, %d warnings, %d classes scanned",
+                operations.size(), countByKind(operations), schemaMap.size(), warnings.size(),
+                scan == null ? 0 : scan.classCount());
+        return new Descriptor(Descriptor.FORMAT_VERSION, Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
+                service, operations, schemaMap, warnings);
+    }
+
+    private void walkTriggers(ScanContext context, BytecodeScan scan) {
+        Map<MethodRef, List<String>> callTargets = new HashMap<>();
+        Map<SendSite.Key, String> sendOperations = new HashMap<>();
+        for (OperationDraft draft : context.drafts()) {
+            for (MethodRef key : draft.callKeys) {
+                callTargets.computeIfAbsent(key, k -> new ArrayList<>()).add(draft.id());
+            }
+            for (SendSite site : draft.sendSites) {
+                sendOperations.put(site.key(), draft.id());
+            }
+        }
+        BytecodeIndex index = scan.index();
+        TriggerWalker walker = new TriggerWalker(index, callTargets, sendOperations, TriggerWalker.DEFAULT_MAX_DEPTH);
+        for (OperationDraft draft : context.drafts()) {
+            if (!draft.kind.isEntry() || draft.entryMethod == null) {
+                continue;
+            }
+            BytecodeIndex.MethodModel model = index.method(draft.entryMethod);
+            if (model != null && model.firstLine() > 0 && draft.op.location == null) {
+                draft.op.location = draft.entryMethod.ownerClassName() + "#" + draft.entryMethod.name() + ":" + model.firstLine();
+            }
+            try {
+                TriggerWalker.Result result = walker.walk(draft.entryMethod);
+                draft.op.triggers = new ArrayList<>(result.triggers());
+                draft.op.triggersComplete = result.complete();
+                if (!result.complete()) {
+                    context.warn(WarningCode.TRIGGERS_INCOMPLETE, draft.id(), draft.op.location,
+                            "Outgoing calls of this entry point are incomplete: " + result.problem()
+                                    + ". The process view shows every outgoing call of the service as possible.");
+                }
+            } catch (Throwable e) {
+                draft.op.triggers = List.of();
+                draft.op.triggersComplete = Boolean.FALSE;
+                context.warn(WarningCode.TRIGGERS_INCOMPLETE, draft.id(), draft.op.location,
+                        "Walking the calls of this entry point failed: " + e);
+            }
+        }
+    }
+
+    private List<String> appPackages(ConfigurableListableBeanFactory beanFactory) {
+        Set<String> packages = new LinkedHashSet<>();
+        if (AutoConfigurationPackages.has(beanFactory)) {
+            packages.addAll(AutoConfigurationPackages.get(beanFactory));
+        }
+        for (String extra : properties.getScanPackages()) {
+            if (StringUtils.hasText(extra)) {
+                packages.add(extra.trim());
+            }
+        }
+        return new ArrayList<>(packages);
+    }
+
+    private ObjectMapper mapperCopy() {
+        if (objectMapper != null) {
+            try {
+                return objectMapper.copy();
+            } catch (Throwable ignored) {
+                // some mapper subclasses can't be copied
+            }
+        }
+        return Json.mapper().copy();
+    }
+
+    public String summary() {
+        return summary;
+    }
+
+    private static String countByKind(List<Operation> operations) {
+        Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (Operation operation : operations) {
+            counts.merge(operation.kind().name(), 1, Integer::sum);
+        }
+        List<String> parts = new ArrayList<>();
+        counts.forEach((k, v) -> parts.add(v + " " + k));
+        return String.join(", ", parts);
+    }
+
+    private static String emptyToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    private static String readVersion() {
+        try (InputStream in = DescriptorBuilder.class.getResourceAsStream("/integration-map-version.properties")) {
+            if (in != null) {
+                Properties props = new Properties();
+                props.load(in);
+                String version = props.getProperty("version");
+                if (version != null && !version.startsWith("@")) {
+                    return version;
+                }
+            }
+        } catch (Exception ignored) {
+            // fall through
+        }
+        return "0.1.0";
+    }
+}

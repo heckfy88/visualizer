@@ -1,0 +1,13 @@
+target/
+node_modules/
+dist/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+/data/
+.code-review-graph/
+graphify-out/
+integration-map-server/src/main/resources/static/
+*.log
+.claude/settings.local.json
