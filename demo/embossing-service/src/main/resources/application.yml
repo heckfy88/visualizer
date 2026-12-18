@@ -1,0 +1,40 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: embossing-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Card Production
+  description: "Builds embossing files from opened card accounts"
+
+app:
+  kafka:
+    topics:
+      account-opened: card.account.opened
+      emboss-file-ready: card.emboss.file-ready
+
+clients:
+  card-account:
+    url: http://card-account-service:8080
+  product-catalog:
+    url: http://product-catalog-service:8080

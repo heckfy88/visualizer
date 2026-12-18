@@ -1,0 +1,337 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "enrichment-service",
+        "team": "Client Data",
+        "description": "Enriches new applications with client profile and reference data",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_OUT:ApplicationClient#getApplication",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/card-applications/{applicationId}"
+            },
+            "client": {
+                "name": "application",
+                "url": "http://application-service:8080",
+                "urlSource": "${clients.application.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.enrichment.client.ApplicationClient#getApplication",
+            "description": "Reads the full application",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "applicationId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.enrichment.client.ApplicationDto",
+                "schema": "ApplicationDto"
+            }
+        },
+        {
+            "id": "REST_OUT:ClientProfileClient#search",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "POST",
+                "path": "/api/v1/clients/search"
+            },
+            "client": {
+                "name": "client-profile",
+                "url": "http://client-profile-service:8080",
+                "urlSource": "${clients.client-profile.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.enrichment.client.ClientProfileClient#search",
+            "description": "Finds the applicant's client profile by passport",
+            "request": {
+                "type": "com.demo.cards.enrichment.client.ClientSearchRequest",
+                "schema": "ClientSearchRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.enrichment.client.ClientProfileDto",
+                "schema": "ClientProfileDto"
+            }
+        },
+        {
+            "id": "REST_OUT:ReferenceDataClient#getCurrency",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/currencies/{currencyCode}"
+            },
+            "client": {
+                "name": "reference-data",
+                "url": "http://reference-data-service:8080/reference",
+                "urlSource": "${spring.cloud.openfeign.client.config.reference-data.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.enrichment.client.ReferenceDataClient#getCurrency",
+            "description": "Checks the application currency",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "currencyCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.enrichment.client.CurrencyDto",
+                "schema": "CurrencyDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.application.submitted"
+                ],
+                "groupId": "enrichment",
+                "topicsSource": [
+                    "${app.kafka.topics.application-submitted}"
+                ]
+            },
+            "handler": "com.demo.cards.enrichment.kafka.ApplicationSubmittedListener#onSubmitted",
+            "location": "com.demo.cards.enrichment.kafka.ApplicationSubmittedListener#onSubmitted:20",
+            "description": "Enriches a new application with client and reference data",
+            "payload": {
+                "type": "com.demo.cards.enrichment.kafka.ApplicationSubmittedEvent",
+                "schema": "ApplicationSubmittedEvent"
+            },
+            "triggers": [
+                "REST_OUT:ApplicationClient#getApplication",
+                "REST_OUT:ClientProfileClient#search",
+                "REST_OUT:ReferenceDataClient#getCurrency",
+                "KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.application.enriched",
+                "resolvedBy": "CONSTANT"
+            },
+            "handler": "com.demo.cards.enrichment.kafka.EnrichedApplicationPublisher#publish",
+            "location": "com.demo.cards.enrichment.kafka.EnrichedApplicationPublisher#publish:18",
+            "description": "Hands the enriched application to scoring",
+            "payload": {
+                "type": "com.demo.cards.enrichment.kafka.ApplicationEnrichedEvent",
+                "schema": "ApplicationEnrichedEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "Applicant": {
+            "required": [
+                "birthDate",
+                "clientId",
+                "fullName",
+                "passportNumber"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "type": "string"
+                },
+                "passportNumber": {
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "fullName": {
+                    "type": "string",
+                    "description": "Full name as in the passport"
+                },
+                "birthDate": {
+                    "type": "string",
+                    "description": "Date of birth",
+                    "format": "date"
+                },
+                "segment": {
+                    "type": "string",
+                    "enum": [
+                        "MASS",
+                        "PREMIUM",
+                        "PRIVATE"
+                    ]
+                }
+            },
+            "description": "Who applies, from the client profile"
+        },
+        "ApplicationDto": {
+            "required": [
+                "applicationId",
+                "branchCode",
+                "currency",
+                "passportNumber",
+                "productCode",
+                "requestedLimit"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "passportNumber": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "requestedLimit": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "channel": {
+                    "type": "string",
+                    "enum": [
+                        "WEB",
+                        "MOBILE"
+                    ]
+                }
+            }
+        },
+        "ApplicationEnrichedEvent": {
+            "required": [
+                "applicant",
+                "applicationId",
+                "branchCode",
+                "currency",
+                "enrichedAt",
+                "productCode",
+                "requestedLimit"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "requestedLimit": {
+                    "maximum": 3000000.0,
+                    "minimum": 0,
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "currencyMinorUnits": {
+                    "type": "integer",
+                    "description": "Digits after the decimal point of the currency",
+                    "format": "int32"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "channel": {
+                    "type": "string",
+                    "enum": [
+                        "WEB",
+                        "MOBILE"
+                    ]
+                },
+                "applicant": {
+                    "$ref": "#/components/schemas/Applicant"
+                },
+                "enrichedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "An application with everything scoring needs"
+        },
+        "ApplicationSubmittedEvent": {
+            "required": [
+                "applicationId"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "ClientProfileDto": {
+            "required": [
+                "clientId"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "type": "string"
+                },
+                "fullName": {
+                    "type": "string"
+                },
+                "birthDate": {
+                    "type": "string",
+                    "format": "date"
+                },
+                "segment": {
+                    "type": "string",
+                    "enum": [
+                        "MASS",
+                        "PREMIUM",
+                        "PRIVATE"
+                    ]
+                }
+            }
+        },
+        "ClientSearchRequest": {
+            "required": [
+                "passportNumber"
+            ],
+            "type": "object",
+            "properties": {
+                "passportNumber": {
+                    "minLength": 1,
+                    "type": "string",
+                    "example": "4510 123456"
+                }
+            }
+        },
+        "CurrencyDto": {
+            "required": [
+                "code"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "minorUnits": {
+                    "type": "integer",
+                    "format": "int32"
+                }
+            }
+        }
+    },
+    "warnings": []
+}

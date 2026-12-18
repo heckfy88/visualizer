@@ -17,6 +17,15 @@
 
     <modules>
         <module>application-service</module>
+        <module>product-catalog-service</module>
+        <module>reference-data-service</module>
+        <module>client-profile-service</module>
+        <module>enrichment-service</module>
+        <module>scoring-service</module>
+        <module>card-account-service</module>
+        <module>embossing-service</module>
+        <module>card-production-service</module>
+        <module>notification-service</module>
     </modules>
 
     <dependencies>

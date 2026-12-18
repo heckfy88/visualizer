@@ -25,7 +25,7 @@ management:
 integration-map:
   enabled: true
   team: Origination
-  description: Accepts card applications from web and mobile
+  description: "Accepts card applications from web and mobile"
 
 app:
   kafka:

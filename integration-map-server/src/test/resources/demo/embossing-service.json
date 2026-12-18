@@ -1,0 +1,359 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "embossing-service",
+        "team": "Card Production",
+        "description": "Builds embossing files from opened card accounts",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/emboss-batches/{batchId}"
+            },
+            "handler": "com.demo.cards.embossing.web.EmbossBatchController#get",
+            "location": "com.demo.cards.embossing.web.EmbossBatchController#get:22",
+            "description": "Read an embossing batch",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "batchId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.embossing.model.EmbossBatch",
+                "schema": "EmbossBatch"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:POST /internal/admin/emboss-batches/{batchId}/regenerate",
+            "kind": "REST_IN",
+            "http": {
+                "method": "POST",
+                "path": "/internal/admin/emboss-batches/{batchId}/regenerate"
+            },
+            "handler": "com.demo.cards.embossing.web.EmbossAdminController#regenerate",
+            "location": "com.demo.cards.embossing.web.EmbossAdminController#regenerate:22",
+            "description": "Rebuilds and resends an embossing batch",
+            "technical": true,
+            "params": [
+                {
+                    "in": "path",
+                    "name": "batchId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.embossing.model.EmbossBatch",
+                "schema": "EmbossBatch"
+            },
+            "triggers": [
+                "REST_OUT:CardAccountClient#getEmbossData",
+                "REST_OUT:ProductCatalogClient#getProductModel",
+                "KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_OUT:CardAccountClient#getEmbossData",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/cards/{cardId}/emboss-data"
+            },
+            "client": {
+                "name": "card-account",
+                "url": "http://card-account-service:8080",
+                "urlSource": "${clients.card-account.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.embossing.client.CardAccountClient#getEmbossData",
+            "description": "Reads the number, name and expiry to emboss",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "cardId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.embossing.client.EmbossDataDto",
+                "schema": "EmbossDataDto"
+            }
+        },
+        {
+            "id": "REST_OUT:ProductCatalogClient#getProductModel",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models/{productCode}"
+            },
+            "client": {
+                "name": "product-catalog",
+                "url": "http://product-catalog-service:8080",
+                "urlSource": "${clients.product-catalog.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.embossing.client.ProductCatalogClient#getProductModel",
+            "description": "Reads the plastic design of the product",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "productCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.embossing.client.ProductModelDto",
+                "schema": "ProductModelDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.account.opened"
+                ],
+                "groupId": "embossing-service",
+                "topicsSource": [
+                    "${app.kafka.topics.account-opened}"
+                ]
+            },
+            "handler": "com.demo.cards.embossing.kafka.AccountOpenedListener#onAccountOpened",
+            "location": "com.demo.cards.embossing.kafka.AccountOpenedListener#onAccountOpened:23",
+            "description": "Queues the new card for tonight's embossing batch",
+            "payload": {
+                "type": "com.demo.cards.embossing.kafka.AccountOpenedEvent",
+                "schema": "AccountOpenedEvent"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.emboss.file-ready",
+                "resolvedBy": "BEAN_FIELD",
+                "topicSource": "${app.kafka.topics.emboss-file-ready}"
+            },
+            "handler": "com.demo.cards.embossing.kafka.EmbossFilePublisher#publish",
+            "location": "com.demo.cards.embossing.kafka.EmbossFilePublisher#publish:23",
+            "description": "Tells card production that an embossing file is ready",
+            "payload": {
+                "type": "com.demo.cards.embossing.kafka.EmbossFileReadyEvent",
+                "schema": "EmbossFileReadyEvent"
+            }
+        },
+        {
+            "id": "SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "kind": "SCHEDULED",
+            "schedule": {
+                "cron": "0 0 2 * * *",
+                "source": "${embossing.batch-cron:0 0 2 * * *}"
+            },
+            "handler": "com.demo.cards.embossing.job.EmbossBatchJob#buildNightlyBatch",
+            "location": "com.demo.cards.embossing.job.EmbossBatchJob#buildNightlyBatch:25",
+            "description": "Builds tonight's embossing file from the queued cards",
+            "triggers": [
+                "REST_OUT:CardAccountClient#getEmbossData",
+                "REST_OUT:ProductCatalogClient#getProductModel",
+                "KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready"
+            ],
+            "triggersComplete": true
+        }
+    ],
+    "schemas": {
+        "AccountOpenedEvent": {
+            "required": [
+                "branchCode",
+                "cardId",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossBatch": {
+            "required": [
+                "batchId",
+                "cardCount",
+                "cards",
+                "createdAt",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string",
+                    "example": "B-20261218-01"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "BUILDING",
+                        "READY",
+                        "SENT"
+                    ]
+                },
+                "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "cardCount": {
+                    "minimum": 0,
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "cards": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/EmbossBatchCard"
+                    }
+                }
+            },
+            "description": "A batch of cards embossed together"
+        },
+        "EmbossBatchCard": {
+            "required": [
+                "branchCode",
+                "cardId",
+                "plasticDesignCode",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "productCode": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "plasticDesignCode": {
+                    "minLength": 1,
+                    "pattern": "^PD-\\d{3}$",
+                    "type": "string",
+                    "example": "PD-101"
+                },
+                "branchCode": {
+                    "minLength": 1,
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossDataDto": {
+            "required": [
+                "branchCode",
+                "cardId",
+                "cardholderName",
+                "expiryDate",
+                "pan",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "pan": {
+                    "type": "string"
+                },
+                "cardholderName": {
+                    "type": "string"
+                },
+                "expiryDate": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossFileReadyEvent": {
+            "required": [
+                "batchId",
+                "branchCode",
+                "cardCount",
+                "createdAt",
+                "fileName",
+                "plasticDesignCode"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string"
+                },
+                "fileName": {
+                    "type": "string",
+                    "example": "emboss_B-20261218-01.dat"
+                },
+                "cardCount": {
+                    "minimum": 1,
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "plasticDesignCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "An embossing file is ready; the file itself goes to the vendor by SFTP"
+        },
+        "ProductModelDto": {
+            "required": [
+                "code"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "plasticDesignCode": {
+                    "type": "string"
+                },
+                "paymentSystem": {
+                    "type": "string",
+                    "enum": [
+                        "VISA",
+                        "MASTERCARD",
+                        "MIR"
+                    ]
+                }
+            }
+        }
+    },
+    "warnings": []
+}

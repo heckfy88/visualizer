@@ -1,0 +1,145 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:25Z",
+    "service": {
+        "name": "reference-data-service",
+        "team": "Platform",
+        "description": "Branches, currencies and other reference dictionaries",
+        "contextPath": "/reference",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /reference/api/v1/branches/{branchCode}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/reference/api/v1/branches/{branchCode}"
+            },
+            "handler": "com.demo.cards.reference.web.BranchController#getBranch",
+            "location": "com.demo.cards.reference.web.BranchController#getBranch:20",
+            "description": "Read a branch",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "branchCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.reference.model.Branch",
+                "schema": "Branch"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/reference/api/v1/currencies/{currencyCode}"
+            },
+            "handler": "com.demo.cards.reference.web.CurrencyController#getCurrency",
+            "location": "com.demo.cards.reference.web.CurrencyController#getCurrency:23",
+            "description": "Read a currency",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "currencyCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.reference.model.Currency",
+                "schema": "Currency"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        }
+    ],
+    "schemas": {
+        "Branch": {
+            "required": [
+                "branchCode",
+                "city",
+                "name"
+            ],
+            "type": "object",
+            "properties": {
+                "branchCode": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4}$",
+                    "type": "string",
+                    "description": "Branch code",
+                    "example": "0012"
+                },
+                "name": {
+                    "minLength": 1,
+                    "type": "string",
+                    "description": "Branch name",
+                    "example": "Tverskaya"
+                },
+                "city": {
+                    "minLength": 1,
+                    "type": "string",
+                    "example": "Moscow"
+                },
+                "address": {
+                    "type": "string",
+                    "description": "Street address",
+                    "example": "Tverskaya st. 7"
+                },
+                "regionCode": {
+                    "pattern": "^\\d{2}$",
+                    "type": "string",
+                    "description": "Region code",
+                    "example": "77"
+                },
+                "timeZone": {
+                    "type": "string",
+                    "description": "IANA time zone",
+                    "example": "Europe/Moscow"
+                }
+            },
+            "description": "A bank branch"
+        },
+        "Currency": {
+            "required": [
+                "code",
+                "name"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string",
+                    "example": "RUB"
+                },
+                "numericCode": {
+                    "pattern": "^\\d{3}$",
+                    "type": "string",
+                    "example": "643"
+                },
+                "name": {
+                    "minLength": 1,
+                    "type": "string",
+                    "example": "Russian ruble"
+                },
+                "minorUnits": {
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Digits after the decimal point",
+                    "format": "int32",
+                    "example": 2
+                }
+            },
+            "description": "An ISO 4217 currency"
+        }
+    },
+    "warnings": []
+}

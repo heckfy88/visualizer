@@ -1,0 +1,302 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:27Z",
+    "service": {
+        "name": "notification-service",
+        "team": "Communications",
+        "description": "Notifies clients about their application and card",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_OUT:ClientProfileClient#getContacts",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/clients/{clientId}/contacts"
+            },
+            "client": {
+                "name": "client-profile-service",
+                "path": ""
+            },
+            "handler": "com.demo.cards.notification.client.ClientProfileClient#getContacts",
+            "description": "Reads how to reach the client",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "clientId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.notification.client.ClientContactsDto",
+                "schema": "ClientContactsDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:NotificationListeners#onCardStatus",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.status.changed"
+                ],
+                "groupId": "notification-service",
+                "topicsSource": [
+                    "${app.kafka.topics.card-status}"
+                ]
+            },
+            "handler": "com.demo.cards.notification.kafka.NotificationListeners#onCardStatus",
+            "location": "com.demo.cards.notification.kafka.NotificationListeners#onCardStatus:26",
+            "description": "Confirms a card status change to the client",
+            "payload": {
+                "type": "com.demo.cards.notification.kafka.CardStatusNotificationEvent",
+                "schema": "CardStatusNotificationEvent"
+            },
+            "triggers": [
+                "REST_OUT:ClientProfileClient#getContacts",
+                "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_IN:NotificationListeners#onContactsChanged",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "client.contacts.changed"
+                ],
+                "groupId": "notification-service",
+                "topicsSource": [
+                    "${app.kafka.topics.contacts-changed}"
+                ]
+            },
+            "handler": "com.demo.cards.notification.kafka.NotificationListeners#onContactsChanged",
+            "location": "com.demo.cards.notification.kafka.NotificationListeners#onContactsChanged:32",
+            "description": "Confirms new contact details to the client",
+            "payload": {
+                "type": "com.demo.cards.notification.kafka.ContactsChangedEvent",
+                "schema": "ContactsChangedEvent"
+            },
+            "triggers": [
+                "REST_OUT:ClientProfileClient#getContacts",
+                "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_IN:NotificationListeners#onDecision",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.decision.made"
+                ],
+                "groupId": "notification-service",
+                "topicsSource": [
+                    "${app.kafka.topics.decision-made}"
+                ]
+            },
+            "handler": "com.demo.cards.notification.kafka.NotificationListeners#onDecision",
+            "location": "com.demo.cards.notification.kafka.NotificationListeners#onDecision:14",
+            "description": "Tells the client about the decision on their application",
+            "payload": {
+                "type": "com.demo.cards.notification.kafka.DecisionNotificationEvent",
+                "schema": "DecisionNotificationEvent"
+            },
+            "triggers": [
+                "REST_OUT:ClientProfileClient#getContacts",
+                "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_IN:NotificationListeners#onProductionStatus",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.production.status-changed"
+                ],
+                "groupId": "notification-service",
+                "topicsSource": [
+                    "${app.kafka.topics.production-status:card.production.status-changed}"
+                ]
+            },
+            "handler": "com.demo.cards.notification.kafka.NotificationListeners#onProductionStatus",
+            "location": "com.demo.cards.notification.kafka.NotificationListeners#onProductionStatus:20",
+            "description": "Tells the client their card is on its way",
+            "payload": {
+                "type": "com.demo.cards.notification.kafka.ProductionStatusNotificationEvent",
+                "schema": "ProductionStatusNotificationEvent"
+            },
+            "triggers": [
+                "REST_OUT:ClientProfileClient#getContacts",
+                "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "client.notification.sent",
+                "resolvedBy": "CONSTANT"
+            },
+            "handler": "com.demo.cards.notification.kafka.NotificationSentPublisher#published",
+            "location": "com.demo.cards.notification.kafka.NotificationSentPublisher#published:12",
+            "description": "Records that a client was notified",
+            "payload": {
+                "type": "com.demo.cards.notification.kafka.NotificationSentEvent",
+                "schema": "NotificationSentEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "CardStatusNotificationEvent": {
+            "required": [
+                "cardId",
+                "clientId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "clientId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "description": "ACTIVE, BLOCKED or CLOSED"
+                }
+            }
+        },
+        "ClientContactsDto": {
+            "required": [
+                "clientId"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "type": "string",
+                    "description": "Client id"
+                },
+                "phone": {
+                    "type": "string",
+                    "description": "Mobile phone",
+                    "example": "+79161234567"
+                },
+                "email": {
+                    "type": "string",
+                    "description": "E-mail address"
+                },
+                "preferredChannel": {
+                    "type": "string",
+                    "description": "SMS, PUSH or EMAIL"
+                }
+            }
+        },
+        "ContactsChangedEvent": {
+            "required": [
+                "clientId"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                }
+            }
+        },
+        "DecisionNotificationEvent": {
+            "required": [
+                "applicationId",
+                "clientId",
+                "decision"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string",
+                    "description": "Application id"
+                },
+                "clientId": {
+                    "type": "string",
+                    "description": "Client to notify"
+                },
+                "decision": {
+                    "type": "string",
+                    "description": "APPROVED, DECLINED or MANUAL_REVIEW"
+                },
+                "clientPhone": {
+                    "type": "string",
+                    "description": "Phone for the SMS, if the sender knows it"
+                }
+            }
+        },
+        "NotificationSentEvent": {
+            "required": [
+                "channel",
+                "clientId",
+                "notificationId",
+                "sentAt",
+                "template"
+            ],
+            "type": "object",
+            "properties": {
+                "notificationId": {
+                    "minLength": 1,
+                    "type": "string",
+                    "description": "Notification id"
+                },
+                "clientId": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "channel": {
+                    "type": "string",
+                    "description": "SMS, PUSH or EMAIL"
+                },
+                "template": {
+                    "maxLength": 64,
+                    "minLength": 0,
+                    "type": "string",
+                    "description": "Template used",
+                    "example": "card-approved"
+                },
+                "sentAt": {
+                    "type": "string",
+                    "description": "When it was sent, ISO-8601"
+                }
+            },
+            "description": "A notification was sent to a client"
+        },
+        "ProductionStatusNotificationEvent": {
+            "required": [
+                "batchId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string",
+                    "description": "Embossing batch"
+                },
+                "status": {
+                    "type": "string",
+                    "description": "Production status"
+                },
+                "orderId": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "warnings": []
+}

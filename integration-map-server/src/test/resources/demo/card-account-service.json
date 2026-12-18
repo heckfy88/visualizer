@@ -1,0 +1,499 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:03:47Z",
+    "service": {
+        "name": "card-account-service",
+        "team": "Cards Core",
+        "description": "Opens card accounts for approved applications and manages card status",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /api/v1/cards/{cardId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/cards/{cardId}"
+            },
+            "handler": "com.demo.cards.account.web.CardController#get",
+            "location": "com.demo.cards.account.web.CardController#get:24",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "cardId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.account.model.CardView",
+                "schema": "CardView"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/cards/{cardId}/emboss-data"
+            },
+            "handler": "com.demo.cards.account.web.CardController#embossData",
+            "location": "com.demo.cards.account.web.CardController#embossData:30",
+            "description": "Read what to emboss on a card",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "cardId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.account.model.EmbossData",
+                "schema": "EmbossData"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "kind": "REST_IN",
+            "http": {
+                "method": "POST",
+                "path": "/ui/api/v1/cards/{cardId}/block"
+            },
+            "handler": "com.demo.cards.account.web.CardUiController#block",
+            "location": "com.demo.cards.account.web.CardUiController#block:26",
+            "description": "Block a card from the mobile app",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "cardId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "request": {
+                "type": "com.demo.cards.account.model.BlockCardRequest",
+                "schema": "BlockCardRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.account.model.BlockCardResponse",
+                "schema": "BlockCardResponse"
+            },
+            "triggers": [
+                "KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_OUT:ProductCatalogClient#getProductModel",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models/{productCode}"
+            },
+            "client": {
+                "name": "product-catalog",
+                "url": "http://product-catalog-service:8080",
+                "urlSource": "${clients.product-catalog.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.account.client.ProductCatalogClient#getProductModel",
+            "description": "Reads the payment system and card validity of the product",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "productCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.account.client.ProductModelDto",
+                "schema": "ProductModelDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:DecisionListener#onDecision",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.decision.made"
+                ],
+                "groupId": "card-account-decisions",
+                "topicsSource": [
+                    "${app.kafka.topics.decision-made}"
+                ]
+            },
+            "handler": "com.demo.cards.account.kafka.DecisionListener#onDecision",
+            "location": "com.demo.cards.account.kafka.DecisionListener#onDecision:20",
+            "description": "Opens a card account for an approved application",
+            "payload": {
+                "type": "com.demo.cards.account.kafka.DecisionEvent",
+                "schema": "DecisionEvent"
+            },
+            "triggers": [
+                "REST_OUT:ProductCatalogClient#getProductModel",
+                "KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+                "KAFKA_OUT:CardAuditPublisher#publish:unresolved-1"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.account.opened",
+                "resolvedBy": "BEAN_FIELD",
+                "topicSource": "${app.kafka.topics.account-opened}"
+            },
+            "handler": "com.demo.cards.account.kafka.AccountEventsPublisher#accountOpened",
+            "location": "com.demo.cards.account.kafka.AccountEventsPublisher#accountOpened:22",
+            "description": "Announces the new account so the card gets embossed",
+            "payload": {
+                "type": "com.demo.cards.account.kafka.AccountOpenedEvent",
+                "schema": "AccountOpenedEvent"
+            }
+        },
+        {
+            "id": "KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "resolvedBy": "UNRESOLVED"
+            },
+            "handler": "com.demo.cards.account.audit.CardAuditPublisher#publish",
+            "location": "com.demo.cards.account.audit.CardAuditPublisher#publish:19",
+            "description": "Writes the card audit trail of the region",
+            "payload": {
+                "type": "com.demo.cards.account.audit.AuditEvent",
+                "schema": "AuditEvent"
+            }
+        },
+        {
+            "id": "KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.status.changed",
+                "resolvedBy": "STATIC_FIELD"
+            },
+            "handler": "com.demo.cards.account.kafka.CardStatusPublisher#statusChanged",
+            "location": "com.demo.cards.account.kafka.CardStatusPublisher#statusChanged:20",
+            "description": "Announces a card status change",
+            "payload": {
+                "type": "com.demo.cards.account.kafka.CardStatusChangedEvent",
+                "schema": "CardStatusChangedEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "AccountOpenedEvent": {
+            "required": [
+                "accountId",
+                "applicationId",
+                "branchCode",
+                "cardId",
+                "clientId",
+                "openedAt",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "accountId": {
+                    "type": "string"
+                },
+                "cardId": {
+                    "type": "string"
+                },
+                "applicationId": {
+                    "type": "string"
+                },
+                "clientId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "openedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "A card account was opened and a card issued on it"
+        },
+        "AuditEvent": {
+            "required": [
+                "action",
+                "at",
+                "cardId"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "action": {
+                    "type": "string"
+                },
+                "actor": {
+                    "type": "string"
+                },
+                "at": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "BlockCardRequest": {
+            "required": [
+                "reason"
+            ],
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "LOST",
+                        "STOLEN",
+                        "FRAUD_SUSPECTED",
+                        "CLIENT_REQUEST"
+                    ]
+                },
+                "comment": {
+                    "maxLength": 200,
+                    "minLength": 0,
+                    "type": "string",
+                    "description": "Free text from the client"
+                }
+            }
+        },
+        "BlockCardResponse": {
+            "required": [
+                "blockedAt",
+                "cardId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACTIVE",
+                        "BLOCKED",
+                        "CLOSED"
+                    ]
+                },
+                "blockedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "CardStatusChangedEvent": {
+            "required": [
+                "cardId",
+                "changedAt",
+                "clientId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "clientId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACTIVE",
+                        "BLOCKED",
+                        "CLOSED"
+                    ]
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "LOST",
+                        "STOLEN",
+                        "FRAUD_SUSPECTED",
+                        "CLIENT_REQUEST"
+                    ]
+                },
+                "changedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "CardView": {
+            "required": [
+                "accountId",
+                "cardId",
+                "productCode",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "accountId": {
+                    "type": "string"
+                },
+                "maskedPan": {
+                    "type": "string",
+                    "description": "PAN with the middle digits hidden",
+                    "example": "4276 38** **** 1234"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACTIVE",
+                        "BLOCKED",
+                        "CLOSED"
+                    ]
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "expiryDate": {
+                    "pattern": "^(0[1-9]|1[0-2])/\\d{2}$",
+                    "type": "string",
+                    "example": "12/29"
+                }
+            }
+        },
+        "DecisionEvent": {
+            "required": [
+                "applicationId",
+                "approvedLimit",
+                "branchCode",
+                "clientId",
+                "currency",
+                "decision",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "clientId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "decision": {
+                    "type": "string",
+                    "enum": [
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW"
+                    ]
+                },
+                "approvedLimit": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossData": {
+            "required": [
+                "branchCode",
+                "cardId",
+                "cardholderName",
+                "expiryDate",
+                "pan",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "pan": {
+                    "minLength": 1,
+                    "pattern": "^\\d{16}$",
+                    "type": "string",
+                    "description": "Card number",
+                    "example": "4276380012341234"
+                },
+                "cardholderName": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z ]{2,26}$",
+                    "type": "string",
+                    "description": "Name on the card, Latin capitals",
+                    "example": "IVAN IVANOV"
+                },
+                "expiryDate": {
+                    "minLength": 1,
+                    "pattern": "^(0[1-9]|1[0-2])/\\d{2}$",
+                    "type": "string",
+                    "example": "12/29"
+                },
+                "productCode": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "branchCode": {
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "description": "What goes onto the plastic"
+        },
+        "ProductModelDto": {
+            "required": [
+                "code"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "paymentSystem": {
+                    "type": "string",
+                    "enum": [
+                        "VISA",
+                        "MASTERCARD",
+                        "MIR"
+                    ]
+                },
+                "validityYears": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "plasticDesignCode": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "warnings": [
+        {
+            "code": "UNRESOLVED_TOPIC",
+            "severity": "WARN",
+            "operation": "KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "location": "com.demo.cards.account.audit.CardAuditPublisher#publish:19",
+            "message": "The topic is built at runtime (string concatenation). Declare it with @IntegrationInfo(topic = \"...\")."
+        }
+    ]
+}

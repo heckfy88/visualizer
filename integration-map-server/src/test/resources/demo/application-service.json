@@ -1,0 +1,539 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "application-service",
+        "team": "Origination",
+        "description": "Accepts card applications from web and mobile",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /api/v1/card-applications/{applicationId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/card-applications/{applicationId}"
+            },
+            "handler": "com.demo.cards.application.web.ApplicationInternalController#details",
+            "location": "com.demo.cards.application.web.ApplicationInternalController#details:23",
+            "description": "Read a full application for enrichment",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "applicationId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.application.api.CardApplicationDetails",
+                "schema": "CardApplicationDetails"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:GET /ui/api/v1/card-applications/{applicationId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/ui/api/v1/card-applications/{applicationId}"
+            },
+            "handler": "com.demo.cards.application.web.ApplicationUiController#status",
+            "location": "com.demo.cards.application.web.ApplicationUiController#status:38",
+            "description": "Show the client the status of their application",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "applicationId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.application.api.ApplicationStatusView",
+                "schema": "ApplicationStatusView"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:POST /ui/api/v1/card-applications",
+            "kind": "REST_IN",
+            "http": {
+                "method": "POST",
+                "path": "/ui/api/v1/card-applications"
+            },
+            "handler": "com.demo.cards.application.web.ApplicationUiController#submit",
+            "location": "com.demo.cards.application.web.ApplicationUiController#submit:32",
+            "description": "Submit a card application",
+            "request": {
+                "type": "com.demo.cards.application.api.CardApplicationRequest",
+                "schema": "CardApplicationRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.application.api.ApplicationCreatedResponse",
+                "schema": "ApplicationCreatedResponse"
+            },
+            "triggers": [
+                "REST_OUT:ProductCatalogClient#getProductModel",
+                "REST_OUT:ReferenceDataClient#getBranch",
+                "KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_OUT:ProductCatalogClient#getProductModel",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models/{productCode}"
+            },
+            "client": {
+                "name": "product-catalog",
+                "url": "http://product-catalog-service:8080",
+                "urlSource": "${clients.product-catalog.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.application.client.ProductCatalogClient#getProductModel",
+            "description": "Checks that the requested product exists and reads its limits",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "productCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.application.client.ProductModelDto",
+                "schema": "ProductModelDto"
+            }
+        },
+        {
+            "id": "REST_OUT:ReferenceDataClient#getBranch",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/branches/{branchCode}"
+            },
+            "client": {
+                "name": "reference-data",
+                "url": "http://reference-data-service:8080/reference",
+                "urlSource": "${clients.reference-data.url}",
+                "path": "/api/v1"
+            },
+            "handler": "com.demo.cards.application.client.ReferenceDataClient#getBranch",
+            "description": "Checks the pickup branch",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "branchCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.application.client.BranchDto",
+                "schema": "BranchDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:ApplicationStatusListener#onDecision",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.decision.made"
+                ],
+                "groupId": "application-service",
+                "topicsSource": [
+                    "${app.kafka.topics.decision-made}"
+                ]
+            },
+            "handler": "com.demo.cards.application.kafka.ApplicationStatusListener#onDecision",
+            "location": "com.demo.cards.application.kafka.ApplicationStatusListener#onDecision:20",
+            "description": "Records the scoring decision on the application",
+            "payload": {
+                "type": "com.demo.cards.application.kafka.DecisionEvent",
+                "schema": "DecisionEvent"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [],
+                "topicPattern": "card\\.production\\..*",
+                "groupId": "application-service"
+            },
+            "handler": "com.demo.cards.application.kafka.ApplicationStatusListener#onProductionStatus",
+            "location": "com.demo.cards.application.kafka.ApplicationStatusListener#onProductionStatus:26",
+            "description": "Shows card production progress to the client",
+            "payload": {
+                "type": "com.demo.cards.application.kafka.ProductionStatusEvent",
+                "schema": "ProductionStatusEvent"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.application.submitted",
+                "resolvedBy": "BEAN_FIELD",
+                "topicSource": "${app.kafka.topics.application-submitted}"
+            },
+            "handler": "com.demo.cards.application.kafka.ApplicationEventPublisher#publishSubmitted",
+            "location": "com.demo.cards.application.kafka.ApplicationEventPublisher#publishSubmitted:22",
+            "description": "Announces a new application so it gets enriched and scored",
+            "payload": {
+                "type": "com.demo.cards.application.kafka.ApplicationSubmittedEvent",
+                "schema": "ApplicationSubmittedEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "ApplicationCreatedResponse": {
+            "required": [
+                "applicationId",
+                "status",
+                "submittedAt"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string",
+                    "description": "Application id",
+                    "example": "b3f1c2e4-0d55-4c51-9a8e-2f1f4a4c9e10"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "SUBMITTED",
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW",
+                        "CARD_IN_PRODUCTION",
+                        "CARD_SHIPPED"
+                    ]
+                },
+                "submittedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "ApplicationStatusView": {
+            "required": [
+                "applicationId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string",
+                    "description": "Application id"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "SUBMITTED",
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW",
+                        "CARD_IN_PRODUCTION",
+                        "CARD_SHIPPED"
+                    ]
+                },
+                "productCode": {
+                    "type": "string",
+                    "description": "Card product",
+                    "example": "CLASSIC_VISA"
+                },
+                "approvedLimit": {
+                    "type": "integer",
+                    "description": "Approved credit limit, when approved",
+                    "format": "int64",
+                    "example": 120000
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "What the client sees about their application"
+        },
+        "ApplicationSubmittedEvent": {
+            "required": [
+                "applicationId",
+                "branchCode",
+                "channel",
+                "currency",
+                "passportNumber",
+                "productCode",
+                "requestedLimit",
+                "submittedAt"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "passportNumber": {
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "requestedLimit": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "channel": {
+                    "type": "string",
+                    "enum": [
+                        "WEB",
+                        "MOBILE"
+                    ]
+                },
+                "submittedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "A new card application"
+        },
+        "BranchDto": {
+            "required": [
+                "branchCode"
+            ],
+            "type": "object",
+            "properties": {
+                "branchCode": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                },
+                "regionCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "CardApplicationDetails": {
+            "required": [
+                "applicationId",
+                "branchCode",
+                "channel",
+                "currency",
+                "passportNumber",
+                "productCode",
+                "requestedLimit",
+                "status",
+                "submittedAt"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "passportNumber": {
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "productCode": {
+                    "pattern": "^[A-Z0-9_]{3,20}$",
+                    "type": "string"
+                },
+                "requestedLimit": {
+                    "maximum": 3000000.0,
+                    "minimum": 0,
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                },
+                "branchCode": {
+                    "pattern": "^\\d{4}$",
+                    "type": "string"
+                },
+                "channel": {
+                    "type": "string",
+                    "enum": [
+                        "WEB",
+                        "MOBILE"
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "SUBMITTED",
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW",
+                        "CARD_IN_PRODUCTION",
+                        "CARD_SHIPPED"
+                    ]
+                },
+                "submittedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "Full application, for internal processing"
+        },
+        "CardApplicationRequest": {
+            "required": [
+                "branchCode",
+                "channel",
+                "currency",
+                "passportNumber",
+                "productCode",
+                "requestedLimit"
+            ],
+            "type": "object",
+            "properties": {
+                "passportNumber": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "productCode": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z0-9_]{3,20}$",
+                    "type": "string",
+                    "description": "Card product the client wants",
+                    "example": "CLASSIC_VISA"
+                },
+                "requestedLimit": {
+                    "maximum": 3000000.0,
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Credit limit the client asks for, in currency units",
+                    "format": "int64",
+                    "example": 150000
+                },
+                "currency": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string",
+                    "description": "ISO 4217 currency code",
+                    "example": "RUB"
+                },
+                "branchCode": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4}$",
+                    "type": "string",
+                    "description": "Branch where the client will pick up the card",
+                    "example": "0012"
+                },
+                "channel": {
+                    "type": "string",
+                    "description": "Where the application came from",
+                    "enum": [
+                        "WEB",
+                        "MOBILE"
+                    ]
+                }
+            },
+            "description": "A client's application for a credit card"
+        },
+        "DecisionEvent": {
+            "required": [
+                "applicationId",
+                "decision"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "decision": {
+                    "type": "string",
+                    "enum": [
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW"
+                    ]
+                },
+                "approvedLimit": {
+                    "type": "integer",
+                    "format": "int64"
+                }
+            }
+        },
+        "ProductModelDto": {
+            "required": [
+                "code"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "creditLimitMin": {
+                    "type": "integer",
+                    "description": "Smallest credit limit of the product",
+                    "format": "int64"
+                },
+                "creditLimitMax": {
+                    "type": "integer",
+                    "description": "Largest credit limit of the product",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                }
+            }
+        },
+        "ProductionStatusEvent": {
+            "required": [
+                "batchId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACCEPTED",
+                        "IN_PRODUCTION",
+                        "SHIPPED",
+                        "DELIVERED",
+                        "REJECTED"
+                    ]
+                }
+            }
+        }
+    },
+    "warnings": []
+}

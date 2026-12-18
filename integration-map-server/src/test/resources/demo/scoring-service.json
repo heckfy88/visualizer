@@ -1,0 +1,308 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "scoring-service",
+        "team": "Risk",
+        "description": "Scores enriched applications and decides on the credit limit",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_OUT:CreditBureauClient#requestReport",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "POST",
+                "path": "/v2/credit-reports"
+            },
+            "client": {
+                "name": "credit-bureau",
+                "url": "https://api.credit-bureau.example",
+                "urlSource": "${clients.credit-bureau.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.scoring.client.CreditBureauClient#requestReport",
+            "description": "Requests the applicant's credit history from the bureau",
+            "request": {
+                "type": "com.demo.cards.scoring.client.CreditReportRequest",
+                "schema": "CreditReportRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.scoring.client.CreditReportResponse",
+                "schema": "CreditReportResponse"
+            }
+        },
+        {
+            "id": "REST_OUT:ProductCatalogClient#getProductLimits",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models/{productCode}"
+            },
+            "client": {
+                "name": "product-catalog",
+                "url": "http://product-catalog-service:8080",
+                "urlSource": "${clients.product-catalog.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.scoring.client.ProductCatalogClient#getProductLimits",
+            "description": "Reads the product limits to cap the approved limit",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "productCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.scoring.client.ProductLimitsDto",
+                "schema": "ProductLimitsDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.application.enriched"
+                ],
+                "groupId": "scoring-service"
+            },
+            "handler": "com.demo.cards.scoring.kafka.EnrichedApplicationListener#onEnriched",
+            "location": "com.demo.cards.scoring.kafka.EnrichedApplicationListener#onEnriched:21",
+            "description": "Scores the application",
+            "payload": {
+                "type": "com.demo.cards.scoring.kafka.ApplicationEnrichedEvent",
+                "schema": "ApplicationEnrichedEvent"
+            },
+            "triggers": [
+                "REST_OUT:ProductCatalogClient#getProductLimits",
+                "REST_OUT:CreditBureauClient#requestReport",
+                "KAFKA_OUT:DecisionPublisher#publish:card.decision.made"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.decision.made",
+                "resolvedBy": "CONFIG_PROPERTIES",
+                "topicSource": "${scoring.kafka.topics.decision-made}"
+            },
+            "handler": "com.demo.cards.scoring.kafka.DecisionPublisher#publish",
+            "location": "com.demo.cards.scoring.kafka.DecisionPublisher#publish:21",
+            "description": "Announces the decision",
+            "payload": {
+                "type": "com.demo.cards.scoring.kafka.DecisionEvent",
+                "schema": "DecisionEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "Applicant": {
+            "required": [
+                "birthDate",
+                "clientId",
+                "fullName",
+                "passportNumber"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "type": "string"
+                },
+                "passportNumber": {
+                    "type": "string"
+                },
+                "fullName": {
+                    "type": "string"
+                },
+                "birthDate": {
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        "ApplicationEnrichedEvent": {
+            "required": [
+                "applicant",
+                "applicationId",
+                "branchCode",
+                "currency",
+                "productCode",
+                "requestedLimit"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "requestedLimit": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "applicant": {
+                    "$ref": "#/components/schemas/Applicant"
+                }
+            }
+        },
+        "CreditReportRequest": {
+            "required": [
+                "birthDate",
+                "fullName",
+                "passportNumber",
+                "purpose"
+            ],
+            "type": "object",
+            "properties": {
+                "passportNumber": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "fullName": {
+                    "minLength": 1,
+                    "type": "string",
+                    "description": "Full name as in the passport"
+                },
+                "birthDate": {
+                    "type": "string",
+                    "description": "Date of birth",
+                    "format": "date"
+                },
+                "purpose": {
+                    "type": "string",
+                    "enum": [
+                        "CARD_ISSUE",
+                        "LIMIT_INCREASE"
+                    ]
+                }
+            },
+            "description": "Request for a credit history report"
+        },
+        "CreditReportResponse": {
+            "required": [
+                "reportId",
+                "riskClass",
+                "score"
+            ],
+            "type": "object",
+            "properties": {
+                "reportId": {
+                    "type": "string"
+                },
+                "score": {
+                    "maximum": 850.0,
+                    "minimum": 300.0,
+                    "type": "integer",
+                    "description": "Bureau score",
+                    "format": "int32",
+                    "example": 712
+                },
+                "riskClass": {
+                    "type": "string",
+                    "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        "E"
+                    ]
+                },
+                "activeLoans": {
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Open loans",
+                    "format": "int32"
+                }
+            },
+            "description": "Credit history summary"
+        },
+        "DecisionEvent": {
+            "required": [
+                "applicationId",
+                "approvedLimit",
+                "branchCode",
+                "clientId",
+                "currency",
+                "decidedAt",
+                "decision",
+                "productCode"
+            ],
+            "type": "object",
+            "properties": {
+                "applicationId": {
+                    "type": "string"
+                },
+                "clientId": {
+                    "type": "string"
+                },
+                "productCode": {
+                    "type": "string"
+                },
+                "decision": {
+                    "type": "string",
+                    "enum": [
+                        "APPROVED",
+                        "DECLINED",
+                        "MANUAL_REVIEW"
+                    ]
+                },
+                "approvedLimit": {
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Approved credit limit, 0 when declined",
+                    "format": "int64"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                },
+                "decidedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "The scoring decision on an application"
+        },
+        "ProductLimitsDto": {
+            "required": [
+                "code",
+                "maxCreditLimit"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "creditLimitMin": {
+                    "type": "integer",
+                    "description": "Smallest credit limit",
+                    "format": "int64"
+                },
+                "maxCreditLimit": {
+                    "type": "integer",
+                    "description": "Largest credit limit scoring may approve",
+                    "format": "int64"
+                }
+            }
+        }
+    },
+    "warnings": []
+}

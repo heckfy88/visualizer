@@ -1,0 +1,386 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "card-production-service",
+        "team": "Card Production",
+        "description": "Orders plastic from the vendor and tracks production",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_OUT:EmbossingClient#getBatch",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/emboss-batches/{batchId}"
+            },
+            "client": {
+                "name": "embossing",
+                "url": "http://embossing-service:8080",
+                "urlSource": "${clients.embossing.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.production.client.EmbossingClient#getBatch",
+            "description": "Reads the batch to order plastic for",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "batchId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.production.client.EmbossBatchDto",
+                "schema": "EmbossBatchDto"
+            }
+        },
+        {
+            "id": "REST_OUT:PlasticVendorClient#getOrderStatus",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/orders/{orderId}/status"
+            },
+            "client": {
+                "name": "plastic-vendor",
+                "url": "https://orders.plastic-vendor.example",
+                "urlSource": "${clients.plastic-vendor.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.production.client.PlasticVendorClient#getOrderStatus",
+            "description": "Checks how far the vendor got with an order",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "orderId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.production.client.PlasticOrderStatus",
+                "schema": "PlasticOrderStatus"
+            }
+        },
+        {
+            "id": "REST_OUT:PlasticVendorClient#placeOrder",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "POST",
+                "path": "/api/orders"
+            },
+            "client": {
+                "name": "plastic-vendor",
+                "url": "https://orders.plastic-vendor.example",
+                "urlSource": "${clients.plastic-vendor.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.production.client.PlasticVendorClient#placeOrder",
+            "description": "Orders plastic for an embossing batch",
+            "request": {
+                "type": "com.demo.cards.production.client.PlasticOrderRequest",
+                "schema": "PlasticOrderRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.production.client.PlasticOrderResponse",
+                "schema": "PlasticOrderResponse"
+            }
+        },
+        {
+            "id": "REST_OUT:ReferenceDataClient#getDeliveryAddress",
+            "kind": "REST_OUT",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/branches/{branchCode}/delivery-address"
+            },
+            "client": {
+                "name": "reference-data",
+                "url": "http://reference-data-service:8080/reference",
+                "urlSource": "${clients.reference-data.url}",
+                "path": ""
+            },
+            "handler": "com.demo.cards.production.client.ReferenceDataClient#getDeliveryAddress",
+            "description": "Reads where the vendor delivers the cards",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "branchCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.production.client.DeliveryAddressDto",
+                "schema": "DeliveryAddressDto"
+            }
+        },
+        {
+            "id": "KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "kind": "KAFKA_IN",
+            "kafka": {
+                "topics": [
+                    "card.emboss.file-ready"
+                ],
+                "groupId": "card-production-service",
+                "topicsSource": [
+                    "${app.kafka.topics.emboss-file-ready}"
+                ]
+            },
+            "handler": "com.demo.cards.production.kafka.EmbossFileReadyListener#onEmbossFileReady",
+            "location": "com.demo.cards.production.kafka.EmbossFileReadyListener#onEmbossFileReady:20",
+            "description": "Orders plastic for a new embossing file",
+            "payload": {
+                "type": "com.demo.cards.production.kafka.EmbossFileReadyEvent",
+                "schema": "EmbossFileReadyEvent"
+            },
+            "triggers": [
+                "REST_OUT:EmbossingClient#getBatch",
+                "REST_OUT:ReferenceDataClient#getDeliveryAddress",
+                "REST_OUT:PlasticVendorClient#placeOrder"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "card.production.status-changed",
+                "resolvedBy": "BEAN_FIELD",
+                "topicSource": "${app.kafka.topics.production-status:card.production.status-changed}"
+            },
+            "handler": "com.demo.cards.production.kafka.ProductionStatusPublisher#statusChanged",
+            "location": "com.demo.cards.production.kafka.ProductionStatusPublisher#statusChanged:22",
+            "description": "Announces production progress",
+            "payload": {
+                "type": "com.demo.cards.production.kafka.ProductionStatusChangedEvent",
+                "schema": "ProductionStatusChangedEvent"
+            }
+        },
+        {
+            "id": "SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "kind": "SCHEDULED",
+            "schedule": {
+                "fixedDelay": "PT5M",
+                "source": "${production.poll-interval:PT5M}"
+            },
+            "handler": "com.demo.cards.production.job.VendorStatusPoller#pollVendorStatuses",
+            "location": "com.demo.cards.production.job.VendorStatusPoller#pollVendorStatuses:20",
+            "description": "Polls the vendor for the status of open orders",
+            "triggers": [
+                "REST_OUT:PlasticVendorClient#getOrderStatus",
+                "KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed"
+            ],
+            "triggersComplete": true
+        }
+    ],
+    "schemas": {
+        "DeliveryAddressDto": {
+            "required": [
+                "addressLine",
+                "branchCode"
+            ],
+            "type": "object",
+            "properties": {
+                "branchCode": {
+                    "type": "string"
+                },
+                "addressLine": {
+                    "type": "string"
+                },
+                "postalCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossBatchCardDto": {
+            "required": [
+                "branchCode",
+                "cardId",
+                "plasticDesignCode"
+            ],
+            "type": "object",
+            "properties": {
+                "cardId": {
+                    "type": "string"
+                },
+                "plasticDesignCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "EmbossBatchDto": {
+            "required": [
+                "batchId",
+                "cardCount",
+                "cards",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "BUILDING",
+                        "READY",
+                        "SENT"
+                    ]
+                },
+                "cardCount": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "cards": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/EmbossBatchCardDto"
+                    }
+                }
+            }
+        },
+        "EmbossFileReadyEvent": {
+            "required": [
+                "batchId",
+                "branchCode",
+                "cardCount",
+                "fileName",
+                "plasticDesignCode"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "type": "string"
+                },
+                "fileName": {
+                    "type": "string"
+                },
+                "cardCount": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "plasticDesignCode": {
+                    "type": "string"
+                },
+                "branchCode": {
+                    "type": "string"
+                }
+            }
+        },
+        "PlasticOrderRequest": {
+            "required": [
+                "batchId",
+                "branchCode",
+                "cardCount",
+                "plasticDesignCode"
+            ],
+            "type": "object",
+            "properties": {
+                "batchId": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "cardCount": {
+                    "minimum": 1,
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "plasticDesignCode": {
+                    "minLength": 1,
+                    "type": "string",
+                    "example": "PD-101"
+                },
+                "branchCode": {
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "description": "A plastic order; the embossing file itself goes by SFTP"
+        },
+        "PlasticOrderResponse": {
+            "required": [
+                "orderId"
+            ],
+            "type": "object",
+            "properties": {
+                "orderId": {
+                    "type": "string"
+                },
+                "acceptedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "PlasticOrderStatus": {
+            "required": [
+                "orderId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "orderId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACCEPTED",
+                        "IN_PRODUCTION",
+                        "SHIPPED",
+                        "DELIVERED",
+                        "REJECTED"
+                    ]
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "ProductionStatusChangedEvent": {
+            "required": [
+                "batchId",
+                "changedAt",
+                "orderId",
+                "status"
+            ],
+            "type": "object",
+            "properties": {
+                "orderId": {
+                    "type": "string"
+                },
+                "batchId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ACCEPTED",
+                        "IN_PRODUCTION",
+                        "SHIPPED",
+                        "DELIVERED",
+                        "REJECTED"
+                    ]
+                },
+                "cardCount": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "changedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "description": "The vendor moved an order to a new production status"
+        }
+    },
+    "warnings": []
+}

@@ -1,0 +1,282 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:03:01Z",
+    "service": {
+        "name": "client-profile-service",
+        "team": "Client Data",
+        "description": "Client master data: identity documents, contacts and segment",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /api/v1/clients/{clientId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/clients/{clientId}"
+            },
+            "handler": "com.demo.cards.clientprofile.web.ClientController#get",
+            "location": "com.demo.cards.clientprofile.web.ClientController#get:36",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "clientId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.clientprofile.model.ClientProfile",
+                "schema": "ClientProfile"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/clients/{clientId}/contacts"
+            },
+            "handler": "com.demo.cards.clientprofile.web.ClientController#contacts",
+            "location": "com.demo.cards.clientprofile.web.ClientController#contacts:42",
+            "description": "Read how to reach a client",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "clientId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.clientprofile.model.ClientContacts",
+                "schema": "ClientContacts"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:POST /api/v1/clients/search",
+            "kind": "REST_IN",
+            "http": {
+                "method": "POST",
+                "path": "/api/v1/clients/search"
+            },
+            "handler": "com.demo.cards.clientprofile.web.ClientController#search",
+            "location": "com.demo.cards.clientprofile.web.ClientController#search:31",
+            "description": "Find a client by passport",
+            "request": {
+                "type": "com.demo.cards.clientprofile.model.ClientSearchRequest",
+                "schema": "ClientSearchRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.clientprofile.model.ClientProfile",
+                "schema": "ClientProfile"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:PUT /api/v1/clients/{clientId}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "PUT",
+                "path": "/api/v1/clients/{clientId}"
+            },
+            "handler": "com.demo.cards.clientprofile.web.ClientController#update",
+            "location": "com.demo.cards.clientprofile.web.ClientController#update:48",
+            "description": "Update a client's contacts",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "clientId",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "request": {
+                "type": "com.demo.cards.clientprofile.model.ClientUpdateRequest",
+                "schema": "ClientUpdateRequest"
+            },
+            "response": {
+                "type": "com.demo.cards.clientprofile.model.ClientProfile",
+                "schema": "ClientProfile"
+            },
+            "triggers": [
+                "KAFKA_OUT:ProfileEventsPublisher#profileUpdated:client.profile.updated"
+            ],
+            "triggersComplete": true
+        },
+        {
+            "id": "KAFKA_OUT:ProfileEventsPublisher#profileUpdated:client.profile.updated",
+            "kind": "KAFKA_OUT",
+            "kafka": {
+                "topic": "client.profile.updated",
+                "resolvedBy": "CONSTANT"
+            },
+            "handler": "com.demo.cards.clientprofile.kafka.ProfileEventsPublisher#profileUpdated",
+            "location": "com.demo.cards.clientprofile.kafka.ProfileEventsPublisher#profileUpdated:18",
+            "description": "Tells whoever cares that a client profile changed",
+            "payload": {
+                "type": "com.demo.cards.clientprofile.kafka.ClientProfileUpdatedEvent",
+                "schema": "ClientProfileUpdatedEvent"
+            }
+        }
+    ],
+    "schemas": {
+        "ClientContacts": {
+            "required": [
+                "clientId"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "phone": {
+                    "pattern": "^\\+7\\d{10}$",
+                    "type": "string",
+                    "example": "+79161234567"
+                },
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "ivan@example.com"
+                },
+                "preferredChannel": {
+                    "type": "string",
+                    "description": "Channel the client prefers",
+                    "enum": [
+                        "SMS",
+                        "PUSH",
+                        "EMAIL"
+                    ]
+                }
+            },
+            "description": "How to reach a client"
+        },
+        "ClientProfile": {
+            "required": [
+                "birthDate",
+                "clientId",
+                "fullName",
+                "passportNumber",
+                "segment"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "minLength": 1,
+                    "type": "string",
+                    "description": "Client id",
+                    "example": "C-100245"
+                },
+                "fullName": {
+                    "minLength": 1,
+                    "type": "string",
+                    "description": "Full name as in the passport",
+                    "example": "Ivanov Ivan Ivanovich"
+                },
+                "birthDate": {
+                    "type": "string",
+                    "description": "Date of birth",
+                    "format": "date",
+                    "example": "1987-04-12"
+                },
+                "passportNumber": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                },
+                "phone": {
+                    "pattern": "^\\+7\\d{10}$",
+                    "type": "string",
+                    "description": "Mobile phone",
+                    "example": "+79161234567"
+                },
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "ivan@example.com"
+                },
+                "segment": {
+                    "type": "string",
+                    "enum": [
+                        "MASS",
+                        "PREMIUM",
+                        "PRIVATE"
+                    ]
+                }
+            },
+            "description": "A bank client"
+        },
+        "ClientProfileUpdatedEvent": {
+            "required": [
+                "clientId",
+                "updatedAt"
+            ],
+            "type": "object",
+            "properties": {
+                "clientId": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "changedFields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "ClientSearchRequest": {
+            "required": [
+                "passportNumber"
+            ],
+            "type": "object",
+            "properties": {
+                "passportNumber": {
+                    "minLength": 1,
+                    "pattern": "^\\d{4} \\d{6}$",
+                    "type": "string",
+                    "description": "Passport series and number",
+                    "example": "4510 123456"
+                }
+            }
+        },
+        "ClientUpdateRequest": {
+            "type": "object",
+            "properties": {
+                "phone": {
+                    "pattern": "^\\+7\\d{10}$",
+                    "type": "string",
+                    "example": "+79161234567"
+                },
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "ivan@example.com"
+                },
+                "preferredChannel": {
+                    "type": "string",
+                    "enum": [
+                        "SMS",
+                        "PUSH",
+                        "EMAIL"
+                    ]
+                }
+            }
+        }
+    },
+    "warnings": []
+}

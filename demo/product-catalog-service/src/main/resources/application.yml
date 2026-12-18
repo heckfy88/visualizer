@@ -1,0 +1,16 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: product-catalog-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Product Dictionary
+  description: "Card products and their limits; the shared product dictionary"

@@ -32,3 +32,9 @@ Choices made where the spec left room. Newest last.
 10. **Nested classes** keep their outer class in ids and schema names (`LambdaPublisher$1`, `Events.PaymentDone`).
 11. **Send sites in lambdas** are named after the enclosing method (`lambda$publish$0` → `publish`), so ids stay
     readable and stable.
+12. **Demo packages** are short: `com.demo.cards.{application, catalog, reference, clientprofile, enrichment,
+    scoring, account, embossing, production, notification}`.
+13. **scoring-service** wraps its `JsonDeserializer` in an `ErrorHandlingDeserializer`, so one bad message can't wedge
+    the consumer; the JSON deserializer with the event class as default type still does the work.
+14. **External calls in the demo** (credit bureau, plastic vendor, missing delivery-address endpoint) are wrapped in
+    try/catch with a fallback, so messages keep flowing through the demo when those hosts don't exist.

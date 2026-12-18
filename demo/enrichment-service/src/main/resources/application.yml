@@ -1,0 +1,45 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: enrichment-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          reference-data:
+            url: http://reference-data-service:8080/reference
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Client Data
+  description: "Enriches new applications with client profile and reference data"
+
+app:
+  kafka:
+    topics:
+      application-submitted: card.application.submitted
+
+clients:
+  application:
+    url: http://application-service:8080
+  client-profile:
+    url: http://client-profile-service:8080

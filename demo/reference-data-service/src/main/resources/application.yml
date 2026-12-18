@@ -1,0 +1,18 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /reference
+spring:
+  application:
+    name: reference-data-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Platform
+  description: "Branches, currencies and other reference dictionaries"

@@ -1,0 +1,33 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: client-profile-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Client Data
+  description: "Client master data: identity documents, contacts and segment"
+
+app:
+  kafka:
+    topics:
+      profile-updated: client.profile.updated

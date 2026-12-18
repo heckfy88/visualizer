@@ -1,0 +1,42 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            client-profile-service:
+              - uri: http://client-profile-service:8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,integrations
+
+integration-map:
+  enabled: true
+  team: Communications
+  description: "Notifies clients about their application and card"
+
+app:
+  kafka:
+    topics:
+      decision-made: card.decision.made
+      card-status: card.status.changed
+      contacts-changed: client.contacts.changed

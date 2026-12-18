@@ -1,0 +1,158 @@
+{
+    "formatVersion": 1,
+    "generatedAt": "2026-12-18T21:02:26Z",
+    "service": {
+        "name": "product-catalog-service",
+        "team": "Product Dictionary",
+        "description": "Card products and their limits; the shared product dictionary",
+        "contextPath": "",
+        "libraryVersion": "0.1.0"
+    },
+    "operations": [
+        {
+            "id": "REST_IN:GET /api/v1/product-models",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models"
+            },
+            "handler": "com.demo.cards.catalog.web.ProductModelController#list",
+            "location": "com.demo.cards.catalog.web.ProductModelController#list:34",
+            "response": {
+                "type": "java.util.List<com.demo.cards.catalog.model.ProductModel>",
+                "inline": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/ProductModel"
+                    }
+                }
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:GET /api/v1/product-models/{productCode}",
+            "kind": "REST_IN",
+            "http": {
+                "method": "GET",
+                "path": "/api/v1/product-models/{productCode}"
+            },
+            "handler": "com.demo.cards.catalog.web.ProductModelController#get",
+            "location": "com.demo.cards.catalog.web.ProductModelController#get:28",
+            "description": "Read a card product with its limits",
+            "params": [
+                {
+                    "in": "path",
+                    "name": "productCode",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "response": {
+                "type": "com.demo.cards.catalog.model.ProductModel",
+                "schema": "ProductModel"
+            },
+            "triggers": [],
+            "triggersComplete": true
+        },
+        {
+            "id": "REST_IN:POST /internal/admin/cache/evict",
+            "kind": "REST_IN",
+            "http": {
+                "method": "POST",
+                "path": "/internal/admin/cache/evict"
+            },
+            "handler": "com.demo.cards.catalog.web.CacheAdminController#evict",
+            "location": "com.demo.cards.catalog.web.CacheAdminController#evict:20",
+            "description": "Reloads the product cache",
+            "technical": true,
+            "triggers": [],
+            "triggersComplete": true
+        }
+    ],
+    "schemas": {
+        "ProductModel": {
+            "required": [
+                "code",
+                "creditLimitMax",
+                "creditLimitMin",
+                "currency",
+                "name",
+                "paymentSystem",
+                "plasticDesignCode"
+            ],
+            "type": "object",
+            "properties": {
+                "code": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z0-9_]{3,20}$",
+                    "type": "string",
+                    "description": "Product code",
+                    "example": "CLASSIC_VISA"
+                },
+                "name": {
+                    "maxLength": 100,
+                    "minLength": 0,
+                    "type": "string",
+                    "description": "Name shown to clients",
+                    "example": "Classic Visa"
+                },
+                "paymentSystem": {
+                    "type": "string",
+                    "enum": [
+                        "VISA",
+                        "MASTERCARD",
+                        "MIR"
+                    ]
+                },
+                "currency": {
+                    "minLength": 1,
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string",
+                    "description": "ISO 4217 currency code",
+                    "example": "RUB"
+                },
+                "creditLimitMin": {
+                    "maximum": 3000000.0,
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Smallest credit limit",
+                    "format": "int64",
+                    "example": 10000
+                },
+                "creditLimitMax": {
+                    "maximum": 3000000.0,
+                    "minimum": 0,
+                    "type": "integer",
+                    "description": "Largest credit limit",
+                    "format": "int64",
+                    "example": 300000
+                },
+                "plasticDesignCode": {
+                    "minLength": 1,
+                    "pattern": "^PD-\\d{3}$",
+                    "type": "string",
+                    "description": "Plastic design used for embossing",
+                    "example": "PD-101"
+                },
+                "annualFee": {
+                    "minimum": 0,
+                    "exclusiveMinimum": false,
+                    "type": "number",
+                    "description": "Annual fee",
+                    "example": 990.0
+                },
+                "validityYears": {
+                    "maximum": 10.0,
+                    "minimum": 1,
+                    "type": "integer",
+                    "description": "Years the card is valid",
+                    "format": "int32",
+                    "example": 3
+                }
+            },
+            "description": "A card product: limits, payment system and plastic design"
+        }
+    },
+    "warnings": []
+}
