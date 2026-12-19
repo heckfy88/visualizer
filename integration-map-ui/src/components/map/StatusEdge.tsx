@@ -30,12 +30,20 @@ export type FlowEdgeData = {
 
 export type FlowEdge = Edge<FlowEdgeData, 'status'>;
 
+/** Colour of a healthy line, by type. */
+export const TYPE_STROKE: Record<FlowEdgeData['kind'], string> = {
+  REST: 'var(--edge-rest)',
+  KAFKA: 'var(--edge-kafka)',
+  SCHEDULE: 'var(--edge-schedule)',
+  CHANNEL: 'var(--edge-channel)',
+};
+
+/** Line colour: the type's colour, unless something is wrong (or the sensitive overlay is on). */
 export function edgeStroke(d: FlowEdgeData): string {
   if (d.sensitiveOverlay && d.sensitive) return 'var(--edge-sensitive)';
   if (d.possible) return 'var(--edge-possible)';
-  if (d.lineage && (d.status === 'OK' || d.status === 'EXTERNAL')) return 'var(--edge-accent)';
-  if (d.kind === 'CHANNEL') return 'var(--edge-ok)';
-  return STATUS_STROKE[d.status];
+  if (d.status !== 'OK' && d.status !== 'EXTERNAL') return STATUS_STROKE[d.status];
+  return TYPE_STROKE[d.kind];
 }
 
 function dash(d: FlowEdgeData): string | undefined {
@@ -74,7 +82,9 @@ export const StatusEdge = memo(function StatusEdge(props: EdgeProps<FlowEdge>) {
 
   return (
     <>
-      {d.selected ? <path d={path} fill="none" stroke="var(--edge-accent)" strokeOpacity={0.22} strokeWidth={9} strokeLinecap="round" /> : null}
+      {d.selected || d.lineage ? (
+        <path d={path} fill="none" stroke="var(--edge-accent)" strokeOpacity={d.selected ? 0.22 : 0.18} strokeWidth={9} strokeLinecap="round" />
+      ) : null}
       <BaseEdge
         id={id}
         path={path}

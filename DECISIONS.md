@@ -62,3 +62,9 @@ Choices made where the spec left room. Newest last.
 25. **Map layout wraps**: a process is a long left-to-right chain, so ELK's layered layout wraps it into rows
     (`elk.layered.wrapping.strategy=MULTI_EDGE`, aspect-ratio-driven cuts) and "fit all" fits ELK's whole drawing,
     edges included. On a 1440×900 screen this raises the fit-all zoom from 0.30 to about 0.41.
+26. **Line colours by type** (changed at the user's request; the spec had colour for status only): REST blue,
+    Kafka green, "continues on schedule" cyan, channel links neutral grey. Problem colours override the type colour
+    (red broken/unresolved, amber contract mismatch, violet sensitive overlay, grey possible). Calls to external
+    systems keep the REST colour; the grey globe node marks them as external. Each type keeps its dash pattern
+    (solid, dashed, dotted) and each status its icon and words, so colour is never the only signal. Field lineage
+    and selection show as a halo around the line instead of recolouring it.

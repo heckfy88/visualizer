@@ -76,9 +76,10 @@ function Legend() {
     <div className="space-y-2.5 px-5 py-4 text-[12px]">
       <div>
         <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Lines</div>
-        <LegendLine color="var(--edge-ok)" label="REST call" />
-        <LegendLine color="var(--edge-ok)" dash="6 5" label="Kafka message" />
-        <LegendLine color="var(--edge-ok)" dash="1.5 5" label="continues on schedule" />
+        <LegendLine color="var(--edge-rest)" label="REST call" />
+        <LegendLine color="var(--edge-kafka)" dash="6 5" label="Kafka message" />
+        <LegendLine color="var(--edge-schedule)" dash="1.5 5" label="continues on schedule" />
+        <LegendLine color="var(--edge-channel)" dash="2 4" label="from web & mobile apps" />
         <LegendLine color="var(--edge-possible)" width={1} label="possible (no trigger info)" />
       </div>
       <div>
@@ -91,9 +92,6 @@ function Legend() {
         </LegendLine>
         <LegendLine color="var(--edge-sensitive)" width={2.4} label="sensitive data (overlay)">
           <ShieldAlert className="size-3 text-violet-600 dark:text-violet-400" />
-        </LegendLine>
-        <LegendLine color="var(--edge-external)" label="external system">
-          <Globe className="size-3 text-zinc-500" />
         </LegendLine>
       </div>
       <div>
