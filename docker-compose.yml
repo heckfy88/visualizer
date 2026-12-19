@@ -1,0 +1,162 @@
+# Integration Map demo: Kafka, 10 card-process services and the map server.
+#   docker compose up -d --build                     then open http://localhost:8090
+#   docker compose --profile tools run --rm verify   checks the map against scripts/expected-demo.json
+#   docker compose down                              stops everything (add -v to forget saved descriptors)
+name: integration-map
+
+x-build-args: &build-args
+  NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+  MAVEN_IMAGE: ${MAVEN_IMAGE:-maven:3.9-eclipse-temurin-21}
+  JRE_IMAGE: ${JRE_IMAGE:-eclipse-temurin:21-jre}
+  MAVEN_MIRROR_URL: ${MAVEN_MIRROR_URL:-}
+  NPM_REGISTRY: ${NPM_REGISTRY:-}
+
+x-demo-env: &demo-env
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+x-demo-health: &demo-health
+  test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health > /dev/null || exit 1"]
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 180s
+
+x-demo-service: &demo-service
+  build:
+    context: .
+    target: services
+    args: *build-args
+  depends_on:
+    kafka:
+      condition: service_healthy
+  healthcheck: *demo-health
+
+services:
+  kafka:
+    image: ${KAFKA_IMAGE:-apache/kafka:3.9.2}
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms512m"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  application-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: application-service
+    ports:
+      - "18081:8080"
+  product-catalog-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: product-catalog-service
+    ports:
+      - "18082:8080"
+  reference-data-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: reference-data-service
+    ports:
+      - "18083:8080"
+    healthcheck:
+      <<: *demo-health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/reference/actuator/health > /dev/null || exit 1"]
+  client-profile-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: client-profile-service
+    ports:
+      - "18084:8080"
+  enrichment-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: enrichment-service
+    ports:
+      - "18085:8080"
+  scoring-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: scoring-service
+    ports:
+      - "18086:8080"
+  card-account-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: card-account-service
+    ports:
+      - "18087:8080"
+  embossing-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: embossing-service
+    ports:
+      - "18088:8080"
+  card-production-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: card-production-service
+    ports:
+      - "18089:8080"
+  notification-service:
+    <<: *demo-service
+    environment:
+      <<: *demo-env
+      SERVICE: notification-service
+    ports:
+      - "18090:8080"
+
+  integration-map:
+    build:
+      context: .
+      target: map-server
+      args: *build-args
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC"
+    ports:
+      - "${UI_PORT:-8090}:8080"
+    volumes:
+      - ./map-config:/app/config:ro
+      - map-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  verify:
+    image: ${NODE_IMAGE:-node:22-alpine}
+    profiles: ["tools"]
+    depends_on:
+      - integration-map
+    environment:
+      MAP_URL: http://integration-map:8080
+    volumes:
+      - ./scripts:/scripts:ro
+    command: ["node", "/scripts/verify.mjs"]
+
+volumes:
+  map-data:

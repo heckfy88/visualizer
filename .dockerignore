@@ -1,0 +1,12 @@
+.git
+.idea
+.vscode
+.claude
+.code-review-graph
+graphify-out
+data
+**/target
+**/node_modules
+**/*.log
+integration-map-ui/dist
+integration-map-server/src/main/resources/static
