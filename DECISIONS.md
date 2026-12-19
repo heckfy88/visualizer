@@ -59,3 +59,6 @@ Choices made where the spec left room. Newest last.
 23. **UI dev modes**: `npm run dev` proxies `/api` to a running server; `npm run dev:mock` serves captured real
     responses (`src/mocks/real/`) or a hand-made demo dataset, never shipped in the production bundle.
 24. **React Flow attribution** stays visible (small, top-right), as its license asks without a Pro subscription.
+25. **Map layout wraps**: a process is a long left-to-right chain, so ELK's layered layout wraps it into rows
+    (`elk.layered.wrapping.strategy=MULTI_EDGE`, aspect-ratio-driven cuts) and "fit all" fits ELK's whole drawing,
+    edges included. On a 1440×900 screen this raises the fit-all zoom from 0.30 to about 0.41.

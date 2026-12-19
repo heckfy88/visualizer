@@ -260,19 +260,19 @@ function LinksTable({ index }: { index: GraphIndex }) {
                   >
                     <td className="border-b border-slate-100 py-2 pr-3 pl-4 dark:border-slate-800">
                       <div className="font-medium text-slate-900 dark:text-slate-100">{r.from}</div>
-                      <div className="max-w-[260px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={r.fromDetail}>
+                      <div className="max-w-[200px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={r.fromDetail}>
                         {r.fromDetail}
                       </div>
                     </td>
                     <td className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                       <div className="font-medium text-slate-900 dark:text-slate-100">{r.to}</div>
-                      <div className="max-w-[260px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={r.toDetail}>
+                      <div className="max-w-[200px] truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={r.toDetail}>
                         {r.toDetail}
                       </div>
                     </td>
                     <td className="border-b border-slate-100 px-3 py-2 text-slate-600 dark:border-slate-800 dark:text-slate-300">{r.type}</td>
                     <td className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
-                      <div className="flex max-w-[340px] items-center gap-1.5">
+                      <div className="flex max-w-[270px] items-center gap-1.5">
                         {method ? <MethodBadge method={method} /> : <KindBadge kind="KAFKA_OUT" />}
                         <span className="truncate font-mono text-[11.5px] text-slate-700 dark:text-slate-200" title={r.operation}>
                           {method ? r.operation.slice(method.length + 1) : r.operation}

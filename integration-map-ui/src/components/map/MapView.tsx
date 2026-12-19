@@ -198,6 +198,11 @@ function MapCanvas({ index, theme }: { index: GraphIndex; theme: 'light' | 'dark
         'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER',
         'elk.layered.spacing.nodeNodeBetweenLayers': '56',
         'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+        // A process is a long chain: wrap it into rows that fit the screen, so "fit all" stays readable.
+        'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+        'elk.aspectRatio': String(Math.round(canvasAspect() * 55) / 100),
+        'elk.layered.wrapping.cutting.strategy': 'ARD',
+        'elk.layered.wrapping.additionalEdgeSpacing': '24',
       },
     };
   });
@@ -360,9 +365,17 @@ function MapCanvas({ index, theme }: { index: GraphIndex; theme: 'light' | 'dark
   const firstFit = useRef(false);
   const fitAll = useCallback(
     (animate = true) => {
+      // Fit ELK's whole drawing, edges included: wrapped edges run outside the node bounds fitView knows about.
+      if (result && result.width > 0 && result.height > 0) {
+        void rf.fitBounds(
+          { x: 0, y: 0, width: result.width, height: result.height },
+          { padding: 0.04, duration: animate ? cameraDuration() : 0 },
+        );
+        return;
+      }
       void rf.fitView({ padding: 0.06, duration: animate ? cameraDuration() : 0, maxZoom: 1.1 });
     },
-    [rf],
+    [rf, result],
   );
 
   const cameraTargets = useCallback(
@@ -634,4 +647,12 @@ function Overlays(props: {
       ) : null}
     </div>
   );
+}
+
+/** Width / height of the canvas area, roughly: the window minus the top bar and the filter panel. */
+function canvasAspect(): number {
+  if (typeof window === 'undefined') return 1.6;
+  const width = Math.max(600, window.innerWidth - 260);
+  const height = Math.max(400, window.innerHeight - 60);
+  return Math.round((width / height) * 100) / 100;
 }

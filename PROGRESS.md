@@ -8,7 +8,7 @@ Milestones from the spec, section 9. Each one ends green and committed.
 - [x] 4. Demo services — the 10 services of section 7 (descriptors checked by hand; captured to `integration-map-server/src/test/resources/demo/`)
 - [x] 5. Server — polling, persistence, graph, matching, checks, trace, API, golden test (35 tests; `DemoGoldenTest` reads `scripts/expected-demo.json`)
 - [x] 6. UI — map, process, table, drawer, search, issues, URL state (React + Vite; built into the server jar)
-- [ ] 7. Docker — `docker compose up -d --build`; `verify` passes
+- [x] 7. Docker — `docker compose up -d --build` from a clean clone; `verify` passes (32/32 checks)
 - [x] 8. README
 
 ## Local build notes
