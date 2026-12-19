@@ -56,3 +56,6 @@ Choices made where the spec left room. Newest last.
     consumers (drawn between columns). Links to activations already in the trace reuse them; a link closing a cycle
     (target is an ancestor) is marked `loop`.
 22. **expected-demo.json is the single source of truth** for both `verify` and the server's golden test.
+23. **UI dev modes**: `npm run dev` proxies `/api` to a running server; `npm run dev:mock` serves captured real
+    responses (`src/mocks/real/`) or a hand-made demo dataset, never shipped in the production bundle.
+24. **React Flow attribution** stays visible (small, top-right), as its license asks without a Pro subscription.

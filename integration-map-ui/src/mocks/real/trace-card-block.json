@@ -1,0 +1,154 @@
+{
+    "from": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+    "title": "POST /ui/api/v1/cards/{cardId}/block",
+    "entryService": "card-account-service",
+    "nodes": [
+        {
+            "id": "channels",
+            "type": "CHANNELS",
+            "step": 0,
+            "hub": false
+        },
+        {
+            "id": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "type": "ACTIVATION",
+            "step": 1,
+            "service": "card-account-service",
+            "operation": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "hub": false
+        },
+        {
+            "id": "topic:card.status.changed",
+            "type": "TOPIC",
+            "step": 2,
+            "hub": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+            "type": "ACTIVATION",
+            "step": 2,
+            "service": "notification-service",
+            "operation": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+            "hub": false
+        },
+        {
+            "id": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "client-profile-service",
+            "operation": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "hub": false
+        },
+        {
+            "id": "topic:client.notification.sent",
+            "type": "TOPIC",
+            "step": 3,
+            "hub": false
+        }
+    ],
+    "links": [
+        {
+            "id": "channels->card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "type": "CHANNEL",
+            "from": "channels",
+            "to": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "step": 1,
+            "label": "POST /ui/api/v1/cards/{cardId}/block",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block->topic:card.status.changed#card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+            "type": "KAFKA",
+            "from": "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+            "to": "topic:card.status.changed",
+            "step": 2,
+            "via": "card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+            "label": "card.status.changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.status.changed->notification-service|KAFKA_IN:NotificationListeners#onCardStatus#card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+            "type": "KAFKA",
+            "from": "topic:card.status.changed",
+            "to": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+            "step": 2,
+            "via": "card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+            "graphLink": "kafka:card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed->notification-service|KAFKA_IN:NotificationListeners#onCardStatus@card.status.changed",
+            "label": "card.status.changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "type": "REST",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+            "to": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "step": 3,
+            "via": "notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "graphLink": "rest:notification-service|REST_OUT:ClientProfileClient#getContacts->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "label": "GET /api/v1/clients/{clientId}/contacts",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "type": "KAFKA",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+            "to": "topic:client.notification.sent",
+            "step": 3,
+            "via": "notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "graphLink": "kafka:notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent->topic:client.notification.sent@client.notification.sent",
+            "label": "client.notification.sent",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        }
+    ],
+    "steps": [
+        {
+            "step": 0,
+            "nodes": [
+                "channels"
+            ],
+            "links": []
+        },
+        {
+            "step": 1,
+            "nodes": [
+                "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block"
+            ],
+            "links": [
+                "channels->card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block"
+            ]
+        },
+        {
+            "step": 2,
+            "nodes": [
+                "topic:card.status.changed",
+                "notification-service|KAFKA_IN:NotificationListeners#onCardStatus"
+            ],
+            "links": [
+                "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block->topic:card.status.changed#card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+                "topic:card.status.changed->notification-service|KAFKA_IN:NotificationListeners#onCardStatus#card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed"
+            ]
+        },
+        {
+            "step": 3,
+            "nodes": [
+                "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+                "topic:client.notification.sent"
+            ],
+            "links": [
+                "notification-service|KAFKA_IN:NotificationListeners#onCardStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+                "notification-service|KAFKA_IN:NotificationListeners#onCardStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ]
+        }
+    ],
+    "truncated": false
+}

@@ -1,0 +1,855 @@
+{
+    "from": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+    "title": "POST /ui/api/v1/card-applications",
+    "entryService": "application-service",
+    "nodes": [
+        {
+            "id": "channels",
+            "type": "CHANNELS",
+            "step": 0,
+            "hub": false
+        },
+        {
+            "id": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "type": "ACTIVATION",
+            "step": 1,
+            "service": "application-service",
+            "operation": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "hub": false
+        },
+        {
+            "id": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "type": "ACTIVATION",
+            "step": 2,
+            "service": "product-catalog-service",
+            "operation": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "hub": true
+        },
+        {
+            "id": "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+            "type": "ACTIVATION",
+            "step": 2,
+            "service": "reference-data-service",
+            "operation": "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+            "hub": true
+        },
+        {
+            "id": "topic:card.application.submitted",
+            "type": "TOPIC",
+            "step": 2,
+            "hub": false
+        },
+        {
+            "id": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "type": "ACTIVATION",
+            "step": 2,
+            "service": "enrichment-service",
+            "operation": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "hub": false
+        },
+        {
+            "id": "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "application-service",
+            "operation": "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+            "hub": false
+        },
+        {
+            "id": "client-profile-service|REST_IN:POST /api/v1/clients/search",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "client-profile-service",
+            "operation": "client-profile-service|REST_IN:POST /api/v1/clients/search",
+            "hub": false
+        },
+        {
+            "id": "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "reference-data-service",
+            "operation": "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+            "hub": true
+        },
+        {
+            "id": "topic:card.application.enriched",
+            "type": "TOPIC",
+            "step": 3,
+            "hub": false
+        },
+        {
+            "id": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "scoring-service",
+            "operation": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "hub": false
+        },
+        {
+            "id": "ext:api.credit-bureau.example",
+            "type": "EXTERNAL",
+            "step": 4,
+            "hub": false
+        },
+        {
+            "id": "topic:card.decision.made",
+            "type": "TOPIC",
+            "step": 4,
+            "hub": false
+        },
+        {
+            "id": "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+            "type": "ACTIVATION",
+            "step": 4,
+            "service": "application-service",
+            "operation": "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+            "hub": false
+        },
+        {
+            "id": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "type": "ACTIVATION",
+            "step": 4,
+            "service": "card-account-service",
+            "operation": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "hub": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+            "type": "ACTIVATION",
+            "step": 4,
+            "service": "notification-service",
+            "operation": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+            "hub": false
+        },
+        {
+            "id": "topic:card.account.opened",
+            "type": "TOPIC",
+            "step": 5,
+            "hub": false
+        },
+        {
+            "id": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "type": "ACTIVATION",
+            "step": 5,
+            "service": "embossing-service",
+            "operation": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "hub": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "type": "ACTIVATION",
+            "step": 6,
+            "service": "embossing-service",
+            "operation": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "hub": false
+        },
+        {
+            "id": "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "type": "GHOST",
+            "step": 5,
+            "service": "card-account-service",
+            "hub": false
+        },
+        {
+            "id": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "type": "ACTIVATION",
+            "step": 5,
+            "service": "client-profile-service",
+            "operation": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "hub": false
+        },
+        {
+            "id": "topic:client.notification.sent",
+            "type": "TOPIC",
+            "step": 5,
+            "hub": false
+        },
+        {
+            "id": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "type": "ACTIVATION",
+            "step": 7,
+            "service": "card-account-service",
+            "operation": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "hub": false
+        },
+        {
+            "id": "topic:card.emboss.file-ready",
+            "type": "TOPIC",
+            "step": 7,
+            "hub": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "type": "ACTIVATION",
+            "step": 7,
+            "service": "card-production-service",
+            "operation": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "hub": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "type": "ACTIVATION",
+            "step": 8,
+            "service": "card-production-service",
+            "operation": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "hub": false
+        },
+        {
+            "id": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "type": "ACTIVATION",
+            "step": 8,
+            "service": "embossing-service",
+            "operation": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "hub": false
+        },
+        {
+            "id": "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "type": "GHOST",
+            "step": 8,
+            "service": "reference-data-service",
+            "hub": false
+        },
+        {
+            "id": "ext:orders.plastic-vendor.example",
+            "type": "EXTERNAL",
+            "step": 8,
+            "hub": false
+        },
+        {
+            "id": "topic:card.production.status-changed",
+            "type": "TOPIC",
+            "step": 9,
+            "hub": false
+        },
+        {
+            "id": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "type": "ACTIVATION",
+            "step": 9,
+            "service": "application-service",
+            "operation": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "hub": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "type": "ACTIVATION",
+            "step": 9,
+            "service": "notification-service",
+            "operation": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "hub": false
+        }
+    ],
+    "links": [
+        {
+            "id": "channels->application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "type": "CHANNEL",
+            "from": "channels",
+            "to": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "step": 1,
+            "label": "POST /ui/api/v1/card-applications",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "application-service|REST_IN:POST /ui/api/v1/card-applications->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#application-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "type": "REST",
+            "from": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "step": 2,
+            "via": "application-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "graphLink": "rest:application-service|REST_OUT:ProductCatalogClient#getProductModel->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "label": "GET /api/v1/product-models/{productCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "application-service|REST_IN:POST /ui/api/v1/card-applications->reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}#application-service|REST_OUT:ReferenceDataClient#getBranch",
+            "type": "REST",
+            "from": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "to": "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+            "step": 2,
+            "via": "application-service|REST_OUT:ReferenceDataClient#getBranch",
+            "graphLink": "rest:application-service|REST_OUT:ReferenceDataClient#getBranch->reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+            "label": "GET /reference/api/v1/branches/{branchCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "application-service|REST_IN:POST /ui/api/v1/card-applications->topic:card.application.submitted#application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+            "type": "KAFKA",
+            "from": "application-service|REST_IN:POST /ui/api/v1/card-applications",
+            "to": "topic:card.application.submitted",
+            "step": 2,
+            "via": "application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+            "label": "card.application.submitted",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.application.submitted->enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted#application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+            "type": "KAFKA",
+            "from": "topic:card.application.submitted",
+            "to": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "step": 2,
+            "via": "application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+            "graphLink": "kafka:application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted->enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted@card.application.submitted",
+            "label": "card.application.submitted",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->application-service|REST_IN:GET /api/v1/card-applications/{applicationId}#enrichment-service|REST_OUT:ApplicationClient#getApplication",
+            "type": "REST",
+            "from": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "to": "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+            "step": 3,
+            "via": "enrichment-service|REST_OUT:ApplicationClient#getApplication",
+            "graphLink": "rest:enrichment-service|REST_OUT:ApplicationClient#getApplication->application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+            "label": "GET /api/v1/card-applications/{applicationId}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->client-profile-service|REST_IN:POST /api/v1/clients/search#enrichment-service|REST_OUT:ClientProfileClient#search",
+            "type": "REST",
+            "from": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "to": "client-profile-service|REST_IN:POST /api/v1/clients/search",
+            "step": 3,
+            "via": "enrichment-service|REST_OUT:ClientProfileClient#search",
+            "graphLink": "rest:enrichment-service|REST_OUT:ClientProfileClient#search->client-profile-service|REST_IN:POST /api/v1/clients/search",
+            "label": "POST /api/v1/clients/search",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}#enrichment-service|REST_OUT:ReferenceDataClient#getCurrency",
+            "type": "REST",
+            "from": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "to": "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+            "step": 3,
+            "via": "enrichment-service|REST_OUT:ReferenceDataClient#getCurrency",
+            "graphLink": "rest:enrichment-service|REST_OUT:ReferenceDataClient#getCurrency->reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+            "label": "GET /reference/api/v1/currencies/{currencyCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->topic:card.application.enriched#enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+            "type": "KAFKA",
+            "from": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+            "to": "topic:card.application.enriched",
+            "step": 3,
+            "via": "enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+            "label": "card.application.enriched",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.application.enriched->scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched#enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+            "type": "KAFKA",
+            "from": "topic:card.application.enriched",
+            "to": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "step": 3,
+            "via": "enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+            "graphLink": "kafka:enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched->scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched@card.application.enriched",
+            "label": "card.application.enriched",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
+            "type": "REST",
+            "from": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "step": 2,
+            "via": "scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
+            "graphLink": "rest:scoring-service|REST_OUT:ProductCatalogClient#getProductLimits->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "label": "GET /api/v1/product-models/{productCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->ext:api.credit-bureau.example#scoring-service|REST_OUT:CreditBureauClient#requestReport",
+            "type": "REST",
+            "from": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "to": "ext:api.credit-bureau.example",
+            "step": 4,
+            "via": "scoring-service|REST_OUT:CreditBureauClient#requestReport",
+            "graphLink": "rest:scoring-service|REST_OUT:CreditBureauClient#requestReport->ext:api.credit-bureau.example",
+            "label": "POST /v2/credit-reports",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->topic:card.decision.made#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "type": "KAFKA",
+            "from": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+            "to": "topic:card.decision.made",
+            "step": 4,
+            "via": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "label": "card.decision.made",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.decision.made->application-service|KAFKA_IN:ApplicationStatusListener#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "type": "KAFKA",
+            "from": "topic:card.decision.made",
+            "to": "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+            "step": 4,
+            "via": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "graphLink": "kafka:scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made->application-service|KAFKA_IN:ApplicationStatusListener#onDecision@card.decision.made",
+            "label": "card.decision.made",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.decision.made->card-account-service|KAFKA_IN:DecisionListener#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "type": "KAFKA",
+            "from": "topic:card.decision.made",
+            "to": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "step": 4,
+            "via": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "graphLink": "kafka:scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made->card-account-service|KAFKA_IN:DecisionListener#onDecision@card.decision.made",
+            "label": "card.decision.made",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.decision.made->notification-service|KAFKA_IN:NotificationListeners#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "type": "KAFKA",
+            "from": "topic:card.decision.made",
+            "to": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+            "step": 4,
+            "via": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+            "graphLink": "kafka:scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made->notification-service|KAFKA_IN:NotificationListeners#onDecision@card.decision.made",
+            "label": "card.decision.made",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-account-service|KAFKA_IN:DecisionListener#onDecision->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#card-account-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "type": "REST",
+            "from": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "step": 2,
+            "via": "card-account-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "graphLink": "rest:card-account-service|REST_OUT:ProductCatalogClient#getProductModel->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "label": "GET /api/v1/product-models/{productCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-account-service|KAFKA_IN:DecisionListener#onDecision->topic:card.account.opened#card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+            "type": "KAFKA",
+            "from": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "to": "topic:card.account.opened",
+            "step": 5,
+            "via": "card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+            "label": "card.account.opened",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened->embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch#embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "type": "SCHEDULE",
+            "from": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "to": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "step": 6,
+            "via": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "label": "cron 0 0 2 * * *",
+            "possible": false,
+            "inferred": true,
+            "loop": false
+        },
+        {
+            "id": "topic:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened#card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+            "type": "KAFKA",
+            "from": "topic:card.account.opened",
+            "to": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "step": 5,
+            "via": "card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+            "graphLink": "kafka:card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened@card.account.opened",
+            "label": "card.account.opened",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-account-service|KAFKA_IN:DecisionListener#onDecision->ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1#card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "type": "KAFKA",
+            "from": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+            "to": "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "step": 5,
+            "via": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "graphLink": "kafka:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1->ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+            "label": "unresolved topic",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onDecision->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "type": "REST",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+            "to": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "step": 5,
+            "via": "notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "graphLink": "rest:notification-service|REST_OUT:ClientProfileClient#getContacts->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "label": "GET /api/v1/clients/{clientId}/contacts",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onDecision->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "type": "KAFKA",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+            "to": "topic:client.notification.sent",
+            "step": 5,
+            "via": "notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "graphLink": "kafka:notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent->topic:client.notification.sent@client.notification.sent",
+            "label": "client.notification.sent",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data#embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+            "type": "REST",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "step": 7,
+            "via": "embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+            "graphLink": "rest:embossing-service|REST_OUT:CardAccountClient#getEmbossData->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "label": "GET /api/v1/cards/{cardId}/emboss-data",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "type": "REST",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "step": 2,
+            "via": "embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "graphLink": "rest:embossing-service|REST_OUT:ProductCatalogClient#getProductModel->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "label": "GET /api/v1/product-models/{productCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->topic:card.emboss.file-ready#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "type": "KAFKA",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "topic:card.emboss.file-ready",
+            "step": 7,
+            "via": "embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "label": "card.emboss.file-ready",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses#card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "type": "SCHEDULE",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "step": 8,
+            "via": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "label": "every PT5M",
+            "possible": false,
+            "inferred": true,
+            "loop": false
+        },
+        {
+            "id": "topic:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "type": "KAFKA",
+            "from": "topic:card.emboss.file-ready",
+            "to": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "step": 7,
+            "via": "embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "graphLink": "kafka:embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady@card.emboss.file-ready",
+            "label": "card.emboss.file-ready",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}#card-production-service|REST_OUT:EmbossingClient#getBatch",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "step": 8,
+            "via": "card-production-service|REST_OUT:EmbossingClient#getBatch",
+            "graphLink": "rest:card-production-service|REST_OUT:EmbossingClient#getBatch->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "label": "GET /api/v1/emboss-batches/{batchId}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address#card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "step": 8,
+            "via": "card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+            "graphLink": "rest:card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "label": "GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "ext:orders.plastic-vendor.example",
+            "step": 8,
+            "via": "card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+            "graphLink": "rest:card-production-service|REST_OUT:PlasticVendorClient#placeOrder->ext:orders.plastic-vendor.example",
+            "label": "POST /api/orders",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
+            "type": "REST",
+            "from": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "to": "ext:orders.plastic-vendor.example",
+            "step": 8,
+            "via": "card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
+            "graphLink": "rest:card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus->ext:orders.plastic-vendor.example",
+            "label": "GET /api/orders/{orderId}/status",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->topic:card.production.status-changed#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "to": "topic:card.production.status-changed",
+            "step": 9,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "topic:card.production.status-changed",
+            "to": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "step": 9,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "graphLink": "kafka:card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus@card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "topic:card.production.status-changed",
+            "to": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "step": 9,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "graphLink": "kafka:card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus@card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "type": "REST",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "to": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "step": 5,
+            "via": "notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "graphLink": "rest:notification-service|REST_OUT:ClientProfileClient#getContacts->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "label": "GET /api/v1/clients/{clientId}/contacts",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "type": "KAFKA",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "to": "topic:client.notification.sent",
+            "step": 5,
+            "via": "notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "graphLink": "kafka:notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent->topic:client.notification.sent@client.notification.sent",
+            "label": "client.notification.sent",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        }
+    ],
+    "steps": [
+        {
+            "step": 0,
+            "nodes": [
+                "channels"
+            ],
+            "links": []
+        },
+        {
+            "step": 1,
+            "nodes": [
+                "application-service|REST_IN:POST /ui/api/v1/card-applications"
+            ],
+            "links": [
+                "channels->application-service|REST_IN:POST /ui/api/v1/card-applications"
+            ]
+        },
+        {
+            "step": 2,
+            "nodes": [
+                "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+                "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+                "topic:card.application.submitted",
+                "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted"
+            ],
+            "links": [
+                "application-service|REST_IN:POST /ui/api/v1/card-applications->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#application-service|REST_OUT:ProductCatalogClient#getProductModel",
+                "application-service|REST_IN:POST /ui/api/v1/card-applications->reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}#application-service|REST_OUT:ReferenceDataClient#getBranch",
+                "application-service|REST_IN:POST /ui/api/v1/card-applications->topic:card.application.submitted#application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+                "topic:card.application.submitted->enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted#application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+                "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
+                "card-account-service|KAFKA_IN:DecisionListener#onDecision->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#card-account-service|REST_OUT:ProductCatalogClient#getProductModel",
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#embossing-service|REST_OUT:ProductCatalogClient#getProductModel"
+            ]
+        },
+        {
+            "step": 3,
+            "nodes": [
+                "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+                "client-profile-service|REST_IN:POST /api/v1/clients/search",
+                "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+                "topic:card.application.enriched",
+                "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched"
+            ],
+            "links": [
+                "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->application-service|REST_IN:GET /api/v1/card-applications/{applicationId}#enrichment-service|REST_OUT:ApplicationClient#getApplication",
+                "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->client-profile-service|REST_IN:POST /api/v1/clients/search#enrichment-service|REST_OUT:ClientProfileClient#search",
+                "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}#enrichment-service|REST_OUT:ReferenceDataClient#getCurrency",
+                "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted->topic:card.application.enriched#enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+                "topic:card.application.enriched->scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched#enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched"
+            ]
+        },
+        {
+            "step": 4,
+            "nodes": [
+                "ext:api.credit-bureau.example",
+                "topic:card.decision.made",
+                "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+                "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+                "notification-service|KAFKA_IN:NotificationListeners#onDecision"
+            ],
+            "links": [
+                "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->ext:api.credit-bureau.example#scoring-service|REST_OUT:CreditBureauClient#requestReport",
+                "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched->topic:card.decision.made#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+                "topic:card.decision.made->application-service|KAFKA_IN:ApplicationStatusListener#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+                "topic:card.decision.made->card-account-service|KAFKA_IN:DecisionListener#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+                "topic:card.decision.made->notification-service|KAFKA_IN:NotificationListeners#onDecision#scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made"
+            ]
+        },
+        {
+            "step": 5,
+            "nodes": [
+                "topic:card.account.opened",
+                "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+                "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+                "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+                "topic:client.notification.sent"
+            ],
+            "links": [
+                "card-account-service|KAFKA_IN:DecisionListener#onDecision->topic:card.account.opened#card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+                "topic:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened#card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+                "card-account-service|KAFKA_IN:DecisionListener#onDecision->ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1#card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+                "notification-service|KAFKA_IN:NotificationListeners#onDecision->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+                "notification-service|KAFKA_IN:NotificationListeners#onDecision->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ]
+        },
+        {
+            "step": 6,
+            "nodes": [
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch"
+            ],
+            "links": [
+                "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened->embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch#embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch"
+            ]
+        },
+        {
+            "step": 7,
+            "nodes": [
+                "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+                "topic:card.emboss.file-ready",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady"
+            ],
+            "links": [
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data#embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->topic:card.emboss.file-ready#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+                "topic:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready"
+            ]
+        },
+        {
+            "step": 8,
+            "nodes": [
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+                "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+                "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+                "ext:orders.plastic-vendor.example"
+            ],
+            "links": [
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses#card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}#card-production-service|REST_OUT:EmbossingClient#getBatch",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address#card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus"
+            ]
+        },
+        {
+            "step": 9,
+            "nodes": [
+                "topic:card.production.status-changed",
+                "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus"
+            ],
+            "links": [
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->topic:card.production.status-changed#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+                "topic:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+                "topic:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed"
+            ]
+        }
+    ],
+    "truncated": false
+}

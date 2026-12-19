@@ -1,0 +1,1 @@
+{"servicesConfigured":10,"servicesUp":10,"operations":55,"links":29,"issuesBySeverity":{"ERROR":2,"WARN":4,"INFO":6},"issuesByCode":{"CONTRACT_MISMATCH":2,"ENDPOINT_NOT_FOUND":1,"NO_CONSUMER":2,"NO_KNOWN_CALLER":4,"NO_PRODUCER":1,"SENSITIVE_TO_EXTERNAL":1,"UNRESOLVED_TOPIC":1}}

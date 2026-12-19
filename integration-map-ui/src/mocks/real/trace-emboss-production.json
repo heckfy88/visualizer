@@ -1,0 +1,411 @@
+{
+    "from": "topic:card.account.opened",
+    "title": "card.account.opened",
+    "nodes": [
+        {
+            "id": "topic:card.account.opened",
+            "type": "TOPIC",
+            "step": 0,
+            "hub": false
+        },
+        {
+            "id": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "type": "ACTIVATION",
+            "step": 1,
+            "service": "embossing-service",
+            "operation": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "hub": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "type": "ACTIVATION",
+            "step": 2,
+            "service": "embossing-service",
+            "operation": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "hub": false
+        },
+        {
+            "id": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "card-account-service",
+            "operation": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "hub": false
+        },
+        {
+            "id": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "product-catalog-service",
+            "operation": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "hub": true
+        },
+        {
+            "id": "topic:card.emboss.file-ready",
+            "type": "TOPIC",
+            "step": 3,
+            "hub": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "type": "ACTIVATION",
+            "step": 3,
+            "service": "card-production-service",
+            "operation": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "hub": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "type": "ACTIVATION",
+            "step": 4,
+            "service": "card-production-service",
+            "operation": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "hub": false
+        },
+        {
+            "id": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "type": "ACTIVATION",
+            "step": 4,
+            "service": "embossing-service",
+            "operation": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "hub": false
+        },
+        {
+            "id": "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "type": "GHOST",
+            "step": 4,
+            "service": "reference-data-service",
+            "hub": false
+        },
+        {
+            "id": "ext:orders.plastic-vendor.example",
+            "type": "EXTERNAL",
+            "step": 4,
+            "hub": false
+        },
+        {
+            "id": "topic:card.production.status-changed",
+            "type": "TOPIC",
+            "step": 5,
+            "hub": false
+        },
+        {
+            "id": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "type": "ACTIVATION",
+            "step": 5,
+            "service": "application-service",
+            "operation": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "hub": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "type": "ACTIVATION",
+            "step": 5,
+            "service": "notification-service",
+            "operation": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "hub": false
+        },
+        {
+            "id": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "type": "ACTIVATION",
+            "step": 6,
+            "service": "client-profile-service",
+            "operation": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "hub": false
+        },
+        {
+            "id": "topic:client.notification.sent",
+            "type": "TOPIC",
+            "step": 6,
+            "hub": false
+        }
+    ],
+    "links": [
+        {
+            "id": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened->embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch#embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "type": "SCHEDULE",
+            "from": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "to": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "step": 2,
+            "via": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "label": "cron 0 0 2 * * *",
+            "possible": false,
+            "inferred": true,
+            "loop": false
+        },
+        {
+            "id": "topic:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "type": "KAFKA",
+            "from": "topic:card.account.opened",
+            "to": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+            "step": 1,
+            "graphLink": "kafka:card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened@card.account.opened",
+            "label": "card.account.opened",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data#embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+            "type": "REST",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "step": 3,
+            "via": "embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+            "graphLink": "rest:embossing-service|REST_OUT:CardAccountClient#getEmbossData->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+            "label": "GET /api/v1/cards/{cardId}/emboss-data",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "type": "REST",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "step": 3,
+            "via": "embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+            "graphLink": "rest:embossing-service|REST_OUT:ProductCatalogClient#getProductModel->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+            "label": "GET /api/v1/product-models/{productCode}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->topic:card.emboss.file-ready#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "type": "KAFKA",
+            "from": "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+            "to": "topic:card.emboss.file-ready",
+            "step": 3,
+            "via": "embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "label": "card.emboss.file-ready",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses#card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "type": "SCHEDULE",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "step": 4,
+            "via": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "label": "every PT5M",
+            "possible": false,
+            "inferred": true,
+            "loop": false
+        },
+        {
+            "id": "topic:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "type": "KAFKA",
+            "from": "topic:card.emboss.file-ready",
+            "to": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "step": 3,
+            "via": "embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+            "graphLink": "kafka:embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady@card.emboss.file-ready",
+            "label": "card.emboss.file-ready",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}#card-production-service|REST_OUT:EmbossingClient#getBatch",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "step": 4,
+            "via": "card-production-service|REST_OUT:EmbossingClient#getBatch",
+            "graphLink": "rest:card-production-service|REST_OUT:EmbossingClient#getBatch->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+            "label": "GET /api/v1/emboss-batches/{batchId}",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address#card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "step": 4,
+            "via": "card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+            "graphLink": "rest:card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "label": "GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+            "type": "REST",
+            "from": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+            "to": "ext:orders.plastic-vendor.example",
+            "step": 4,
+            "via": "card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+            "graphLink": "rest:card-production-service|REST_OUT:PlasticVendorClient#placeOrder->ext:orders.plastic-vendor.example",
+            "label": "POST /api/orders",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
+            "type": "REST",
+            "from": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "to": "ext:orders.plastic-vendor.example",
+            "step": 4,
+            "via": "card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
+            "graphLink": "rest:card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus->ext:orders.plastic-vendor.example",
+            "label": "GET /api/orders/{orderId}/status",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->topic:card.production.status-changed#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+            "to": "topic:card.production.status-changed",
+            "step": 5,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "topic:card.production.status-changed",
+            "to": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+            "step": 5,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "graphLink": "kafka:card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus@card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "topic:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "type": "KAFKA",
+            "from": "topic:card.production.status-changed",
+            "to": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "step": 5,
+            "via": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+            "graphLink": "kafka:card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus@card.production.status-changed",
+            "label": "card.production.status-changed",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "type": "REST",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "to": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "step": 6,
+            "via": "notification-service|REST_OUT:ClientProfileClient#getContacts",
+            "graphLink": "rest:notification-service|REST_OUT:ClientProfileClient#getContacts->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+            "label": "GET /api/v1/clients/{clientId}/contacts",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        },
+        {
+            "id": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "type": "KAFKA",
+            "from": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+            "to": "topic:client.notification.sent",
+            "step": 6,
+            "via": "notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+            "graphLink": "kafka:notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent->topic:client.notification.sent@client.notification.sent",
+            "label": "client.notification.sent",
+            "possible": false,
+            "inferred": false,
+            "loop": false
+        }
+    ],
+    "steps": [
+        {
+            "step": 0,
+            "nodes": [
+                "topic:card.account.opened"
+            ],
+            "links": []
+        },
+        {
+            "step": 1,
+            "nodes": [
+                "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened"
+            ],
+            "links": [
+                "topic:card.account.opened->embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened"
+            ]
+        },
+        {
+            "step": 2,
+            "nodes": [
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch"
+            ],
+            "links": [
+                "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened->embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch#embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch"
+            ]
+        },
+        {
+            "step": 3,
+            "nodes": [
+                "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+                "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+                "topic:card.emboss.file-ready",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady"
+            ],
+            "links": [
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data#embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}#embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+                "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch->topic:card.emboss.file-ready#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+                "topic:card.emboss.file-ready->card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady#embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready"
+            ]
+        },
+        {
+            "step": 4,
+            "nodes": [
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+                "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+                "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+                "ext:orders.plastic-vendor.example"
+            ],
+            "links": [
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses#card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}#card-production-service|REST_OUT:EmbossingClient#getBatch",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address#card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+                "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->ext:orders.plastic-vendor.example#card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus"
+            ]
+        },
+        {
+            "step": 5,
+            "nodes": [
+                "topic:card.production.status-changed",
+                "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus"
+            ],
+            "links": [
+                "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses->topic:card.production.status-changed#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+                "topic:card.production.status-changed->application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+                "topic:card.production.status-changed->notification-service|KAFKA_IN:NotificationListeners#onProductionStatus#card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed"
+            ]
+        },
+        {
+            "step": 6,
+            "nodes": [
+                "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+                "topic:client.notification.sent"
+            ],
+            "links": [
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts#notification-service|REST_OUT:ClientProfileClient#getContacts",
+                "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus->topic:client.notification.sent#notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent"
+            ]
+        }
+    ],
+    "truncated": false
+}
