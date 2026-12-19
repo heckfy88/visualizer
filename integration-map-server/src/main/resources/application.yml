@@ -1,0 +1,27 @@
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript
+
+spring:
+  application:
+    name: integration-map-server
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# Defaults. The real configuration (services, presets, rules) comes from ./config/application.yml,
+# which is map-config/application.yml mounted into the container.
+integration-map:
+  poll-interval: 30s
+  retry-interval: 5s
+  data-dir: ${INTEGRATION_MAP_DATA_DIR:./data}

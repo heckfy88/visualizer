@@ -1,0 +1,327 @@
+{
+  "description": "Expected links and findings of the 10 demo services (spec 7.3). Read by scripts/verify.mjs and by the server's golden test (DemoGoldenTest).",
+  "servicesConfigured": 10,
+  "links": [
+    {
+      "type": "KAFKA",
+      "from": "application-service|KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
+      "to": "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "card-account-service|KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
+      "to": "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+      "to": "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+      "status": "UNRESOLVED"
+    },
+    {
+      "type": "KAFKA",
+      "from": "card-account-service|KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
+      "to": "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+      "to": "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "card-production-service|KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
+      "to": "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "client-profile-service|KAFKA_OUT:ProfileEventsPublisher#profileUpdated:client.profile.updated",
+      "to": "topic:client.profile.updated",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "embossing-service|KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
+      "to": "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "enrichment-service|KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
+      "to": "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "notification-service|KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
+      "to": "topic:client.notification.sent",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+      "to": "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+      "to": "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+      "status": "OK"
+    },
+    {
+      "type": "KAFKA",
+      "from": "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
+      "to": "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+      "status": "MISMATCH"
+    },
+    {
+      "type": "KAFKA",
+      "from": "topic:client.contacts.changed",
+      "to": "notification-service|KAFKA_IN:NotificationListeners#onContactsChanged",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "application-service|REST_OUT:ProductCatalogClient#getProductModel",
+      "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "application-service|REST_OUT:ReferenceDataClient#getBranch",
+      "to": "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "card-account-service|REST_OUT:ProductCatalogClient#getProductModel",
+      "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "card-production-service|REST_OUT:EmbossingClient#getBatch",
+      "to": "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
+      "to": "ext:orders.plastic-vendor.example",
+      "status": "EXTERNAL"
+    },
+    {
+      "type": "REST",
+      "from": "card-production-service|REST_OUT:PlasticVendorClient#placeOrder",
+      "to": "ext:orders.plastic-vendor.example",
+      "status": "EXTERNAL"
+    },
+    {
+      "type": "REST",
+      "from": "card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress",
+      "to": "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+      "status": "BROKEN"
+    },
+    {
+      "type": "REST",
+      "from": "embossing-service|REST_OUT:CardAccountClient#getEmbossData",
+      "to": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "embossing-service|REST_OUT:ProductCatalogClient#getProductModel",
+      "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "enrichment-service|REST_OUT:ApplicationClient#getApplication",
+      "to": "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "enrichment-service|REST_OUT:ClientProfileClient#search",
+      "to": "client-profile-service|REST_IN:POST /api/v1/clients/search",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "enrichment-service|REST_OUT:ReferenceDataClient#getCurrency",
+      "to": "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "notification-service|REST_OUT:ClientProfileClient#getContacts",
+      "to": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
+      "status": "OK"
+    },
+    {
+      "type": "REST",
+      "from": "scoring-service|REST_OUT:CreditBureauClient#requestReport",
+      "to": "ext:api.credit-bureau.example",
+      "status": "EXTERNAL"
+    },
+    {
+      "type": "REST",
+      "from": "scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
+      "to": "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+      "status": "MISMATCH"
+    }
+  ],
+  "findings": [
+    {
+      "code": "CONTRACT_MISMATCH",
+      "severity": "ERROR",
+      "subject": "rest:scoring-service|REST_OUT:ProductCatalogClient#getProductLimits->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
+      "mentions": [
+        "maxCreditLimit"
+      ],
+      "why": "scoring's ProductLimitsDto requires maxCreditLimit; the catalog's ProductModel sends creditLimitMax"
+    },
+    {
+      "code": "CONTRACT_MISMATCH",
+      "severity": "WARN",
+      "subject": "kafka:scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made->notification-service|KAFKA_IN:NotificationListeners#onDecision@card.decision.made",
+      "mentions": [
+        "clientPhone"
+      ],
+      "why": "notification's Kotlin DecisionNotificationEvent has a nullable clientPhone that scoring never sends"
+    },
+    {
+      "code": "ENDPOINT_NOT_FOUND",
+      "severity": "ERROR",
+      "subject": "rest:card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+      "mentions": [
+        "/reference/api/v1/branches/{branchCode}/delivery-address"
+      ]
+    },
+    {
+      "code": "UNRESOLVED_TOPIC",
+      "severity": "WARN",
+      "subject": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
+      "mentions": [
+        "string concatenation"
+      ]
+    },
+    {
+      "code": "NO_PRODUCER",
+      "severity": "WARN",
+      "subject": "topic:client.contacts.changed"
+    },
+    {
+      "code": "NO_CONSUMER",
+      "severity": "INFO",
+      "subject": "topic:client.profile.updated"
+    },
+    {
+      "code": "NO_CONSUMER",
+      "severity": "INFO",
+      "subject": "topic:client.notification.sent"
+    },
+    {
+      "code": "SENSITIVE_TO_EXTERNAL",
+      "severity": "WARN",
+      "subject": "rest:scoring-service|REST_OUT:CreditBureauClient#requestReport->ext:api.credit-bureau.example",
+      "mentions": [
+        "passportNumber",
+        "fullName",
+        "birthDate"
+      ]
+    },
+    {
+      "code": "NO_KNOWN_CALLER",
+      "severity": "INFO",
+      "subject": "product-catalog-service|REST_IN:GET /api/v1/product-models"
+    },
+    {
+      "code": "NO_KNOWN_CALLER",
+      "severity": "INFO",
+      "subject": "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}"
+    },
+    {
+      "code": "NO_KNOWN_CALLER",
+      "severity": "INFO",
+      "subject": "client-profile-service|REST_IN:PUT /api/v1/clients/{clientId}"
+    },
+    {
+      "code": "NO_KNOWN_CALLER",
+      "severity": "INFO",
+      "subject": "card-account-service|REST_IN:GET /api/v1/cards/{cardId}"
+    }
+  ],
+  "hubs": [
+    "product-catalog-service",
+    "reference-data-service"
+  ],
+  "externals": [
+    "credit-bureau",
+    "plastic-vendor"
+  ],
+  "technical": [
+    "product-catalog-service|REST_IN:POST /internal/admin/cache/evict",
+    "embossing-service|REST_IN:POST /internal/admin/emboss-batches/{batchId}/regenerate"
+  ],
+  "sensitive": [
+    {
+      "link": "rest:scoring-service|REST_OUT:CreditBureauClient#requestReport->ext:api.credit-bureau.example",
+      "fields": [
+        "passportNumber",
+        "fullName",
+        "birthDate"
+      ]
+    }
+  ],
+  "lineage": {
+    "field": "passportNumber",
+    "mustInclude": [
+      "rest:scoring-service|REST_OUT:CreditBureauClient#requestReport->ext:api.credit-bureau.example"
+    ]
+  },
+  "traces": {
+    "card-issue": {
+      "mustReach": [
+        "enrichment-service|KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
+        "scoring-service|KAFKA_IN:EnrichedApplicationListener#onEnriched",
+        "application-service|KAFKA_IN:ApplicationStatusListener#onDecision",
+        "card-account-service|KAFKA_IN:DecisionListener#onDecision",
+        "notification-service|KAFKA_IN:NotificationListeners#onDecision",
+        "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+        "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+        "card-production-service|KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
+        "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
+        "application-service|KAFKA_IN:ApplicationStatusListener#onProductionStatus",
+        "notification-service|KAFKA_IN:NotificationListeners#onProductionStatus",
+        "ext:api.credit-bureau.example",
+        "ext:orders.plastic-vendor.example",
+        "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
+        "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1"
+      ],
+      "scheduleContinuations": [
+        "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+        "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses"
+      ]
+    },
+    "card-block": {
+      "mustReach": [
+        "card-account-service|REST_IN:POST /ui/api/v1/cards/{cardId}/block",
+        "notification-service|KAFKA_IN:NotificationListeners#onCardStatus"
+      ]
+    },
+    "emboss-production": {
+      "mustReach": [
+        "embossing-service|KAFKA_IN:AccountOpenedListener#onAccountOpened",
+        "embossing-service|SCHEDULED:EmbossBatchJob#buildNightlyBatch",
+        "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses"
+      ]
+    }
+  }
+}

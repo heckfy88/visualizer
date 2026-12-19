@@ -6,7 +6,7 @@ Milestones from the spec, section 9. Each one ends green and committed.
 - [x] 2. Collect — REST_IN, REST_OUT, KAFKA_IN and schemas, with fixture tests (`CollectTest`, 17 tests)
 - [x] 3. Bytecode — KAFKA_OUT, SCHEDULED and triggers, with fixture tests (`BytecodeTest`, 14 tests)
 - [x] 4. Demo services — the 10 services of section 7 (descriptors checked by hand; captured to `integration-map-server/src/test/resources/demo/`)
-- [ ] 5. Server — polling, persistence, graph, matching, checks, trace, API, golden test
+- [x] 5. Server — polling, persistence, graph, matching, checks, trace, API, golden test (35 tests; `DemoGoldenTest` reads `scripts/expected-demo.json`)
 - [ ] 6. UI — map, process, table, drawer, search, issues, URL state
 - [ ] 7. Docker — `docker compose up -d --build`; `verify` passes
 - [ ] 8. README

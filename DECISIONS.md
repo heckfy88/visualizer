@@ -38,3 +38,21 @@ Choices made where the spec left room. Newest last.
     the consumer; the JSON deserializer with the event class as default type still does the work.
 14. **External calls in the demo** (credit bureau, plastic vendor, missing delivery-address endpoint) are wrapped in
     try/catch with a fallback, so messages keep flowing through the demo when those hosts don't exist.
+15. **Server polling**: besides every `poll-interval`, services that aren't UP are retried every `retry-interval`
+    (default 5 s), so a freshly started stack shows up within seconds instead of up to 30 s.
+16. **STALE vs NO_DATA**: a service with a last-known descriptor (in memory or on disk) that can't be reached now, or
+    answers 503, is STALE; one that never delivered a descriptor is NO_DATA. Descriptors saved on disk load as STALE
+    until the first poll.
+17. **A REST call to a service without a descriptor** (NO_DATA) links to the service node (`to = "svc:<name>"`), with
+    the contract NOT_CHECKED and no ENDPOINT_NOT_FOUND (its endpoints aren't known yet).
+18. **Fields carried by a link** (for lineage and sensitive data) come from the writer: request and parameters from the
+    caller, response from the callee, payload from the producer. When there is no writer schema (an external system's
+    response, a consumer with no producer) the reader's view is used. SENSITIVE_TO_EXTERNAL looks only at what is
+    sent (request and parameters).
+19. **One CONTRACT_MISMATCH issue per link**, with the worst finding's severity; all findings are on the link.
+20. **Path matching**: a caller literal matches an endpoint template; a caller template matching an endpoint literal is
+    allowed but scores lowest; the highest score wins (literal-literal > template-template > literal-template).
+21. **Trace**: the entry topic of a topic trace and the Channels node are step 0; topic nodes carry the step of their
+    consumers (drawn between columns). Links to activations already in the trace reuse them; a link closing a cycle
+    (target is an ancestor) is marked `loop`.
+22. **expected-demo.json is the single source of truth** for both `verify` and the server's golden test.

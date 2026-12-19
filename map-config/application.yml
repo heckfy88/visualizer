@@ -1,0 +1,67 @@
+# Integration map server configuration. Mounted into the container at /app/config/application.yml.
+# Editing services or presets needs a container restart, not a rebuild:  docker compose restart integration-map
+
+integration-map:
+  poll-interval: 30s
+
+  services:
+    - name: application-service
+      url: http://application-service:8080          # how the server reaches the service
+      public-url: http://localhost:18081            # optional; used for "Open Swagger UI"
+    - name: product-catalog-service
+      url: http://product-catalog-service:8080
+      public-url: http://localhost:18082
+    - name: reference-data-service
+      url: http://reference-data-service:8080/reference   # context path included
+      public-url: http://localhost:18083/reference
+    - name: client-profile-service
+      url: http://client-profile-service:8080
+      public-url: http://localhost:18084
+    - name: enrichment-service
+      url: http://enrichment-service:8080
+      public-url: http://localhost:18085
+    - name: scoring-service
+      url: http://scoring-service:8080
+      public-url: http://localhost:18086
+    - name: card-account-service
+      url: http://card-account-service:8080
+      public-url: http://localhost:18087
+    - name: embossing-service
+      url: http://embossing-service:8080
+      public-url: http://localhost:18088
+    - name: card-production-service
+      url: http://card-production-service:8080
+      public-url: http://localhost:18089
+    - name: notification-service
+      url: http://notification-service:8080
+      public-url: http://localhost:18090
+    # Optional per service: descriptor-url (defaults to <url>/actuator/integrations).
+    # Set it when actuator runs on a separate management port or base path.
+
+  ui-path-patterns: ["/ui/**"]                      # REST_IN audience: UI if matched, otherwise internal
+  technical-path-patterns: ["/internal/admin/**"]
+  hub-min-callers: 3
+
+  sensitive-field-patterns:
+    - "(?i)^pan$"
+    - "(?i)card.?number"
+    - "(?i)^(cvv|cvc)$"
+    - "(?i)passport"
+    - "(?i)snils"
+    - "(?i)^inn$"
+    - "(?i)birth.?date|date.?of.?birth"
+    - "(?i)phone"
+    - "(?i)e.?mail"
+    - "(?i)(full|first|last|middle).?name|cardholder.?name"
+
+  presets:
+    - id: card-issue
+      name: "Card issue: from application to plastic"
+      description: "A client applies in the app; the application is enriched and scored, the card account is opened, embossed and produced, and the client is notified."
+      entry: { service: application-service, method: POST, path: /ui/api/v1/card-applications }
+    - id: card-block
+      name: "Card block from the mobile app"
+      entry: { service: card-account-service, method: POST, path: "/ui/api/v1/cards/{cardId}/block" }
+    - id: emboss-production
+      name: "Embossing and production"
+      entry: { topic: card.account.opened }
