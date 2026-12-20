@@ -31,4 +31,6 @@ cat <<'EOF'
 Дальше — docs/real-services.md. Коротко:
   java -jar dist/integration-map-server.jar export --config=карта.yml --out=snapshot
   java -jar dist/integration-map-server.jar --snapshot=snapshot --config=карта.yml --port=8090
+Если сервис не запустить — дескриптор из его jar, без запуска:
+  java -jar dist/integration-map-server.jar describe путь/к/сервису.jar --out=snapshot
 EOF

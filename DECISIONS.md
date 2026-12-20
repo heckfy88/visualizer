@@ -104,3 +104,22 @@ Choices made where the spec left room. Newest last.
     profiles decide. A custom condition (`OnIntegrationMapEnabledCondition`) replaced `@ConditionalOnProperty`
     because it has to tell an unset `enabled` from `false`. It binds through `Binder`, so YAML lists and environment
     variables (`INTEGRATIONMAP_ENABLEDPROFILES`) work; any `enabled` value other than `true` still counts as off.
+31. **Descriptors from jars, without starting the service** (at the user's request: their services can't run
+    locally or in Docker). `describe СЕРВИС.jar` unpacks the jar and runs the starter's `OfflineDescriber` in a
+    second JVM on the service's class path. The service's `main` runs under a `SpringApplicationHook` that abandons
+    the run once the context is loaded, and the context is then refreshed with `refreshForAotProcessing`, the way
+    Spring Boot's AOT processor works: configuration, profiles and conditions apply and bean definitions are
+    registered, but no bean of the service is created, so nothing connects anywhere. The scan is the starter's, with
+    `ScanContext.offline()` switching the three places that read live beans: MVC mappings come from Spring's own
+    `RequestMappingHandlerMapping` code run over the controllers' bean definitions; a topic in a `@Value` field (or
+    constructor parameter) is resolved from the configuration, a `@ConfigurationProperties` object is bound with
+    `Binder`; SpEL sees only `environment`, `systemProperties` and `systemEnvironment`. Lost offline: values only
+    running code computes, SpEL that references beans, path prefixes from `WebMvcConfigurer`, and the service's
+    `ObjectMapper` (schemas use swagger's mapper plus `spring.jackson.property-naming-strategy`, as on Spring Boot 4).
+    The map jar carries both starters (`offline/boot3`, `offline/boot4`: each starter's `target/offline-bundle`,
+    without Spring and the libraries collectors read) and picks one by `Spring-Boot-Version`; the starter and core
+    come first on the class path, the service next, the bundle's other libraries last, so they only fill gaps. The
+    class path goes through a manifest-only "pathing" jar (Windows command-line limit, spaces, Cyrillic). Checks: the
+    fixture's offline descriptor equals the live one on Boot 3.5 and 4.1 (`OfflineDescriberTest`); all 10 demo jars
+    give byte-identical files to `export` from the running demo, and `verify` passes 32/32 on a map built only from
+    them; a Boot 4.1 service with a database and Kafka on unreachable hosts is described in about a second.

@@ -209,7 +209,7 @@ public class KafkaListenerCollector implements OperationCollector, Ordered {
             return resolved;
         }
         try {
-            return resolver.evaluate(resolved, new BeanExpressionContext(context.beanFactory(), null));
+            return resolver.evaluate(resolved, new BeanExpressionContext(context.expressionBeans(), null));
         } catch (RuntimeException e) {
             return resolved;
         }

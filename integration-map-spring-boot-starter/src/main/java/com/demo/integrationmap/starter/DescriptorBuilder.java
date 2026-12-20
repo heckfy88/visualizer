@@ -47,6 +47,7 @@ public class DescriptorBuilder {
     private final IntegrationMapProperties properties;
     private final List<OperationCollector> collectors;
     private final ObjectMapper objectMapper;
+    private final boolean offline;
 
     /** Counts of the last build, for the log line. */
     private String summary = "";
@@ -56,10 +57,19 @@ public class DescriptorBuilder {
      */
     public DescriptorBuilder(ConfigurableApplicationContext applicationContext, IntegrationMapProperties properties,
                              List<OperationCollector> collectors, ObjectMapper objectMapper) {
+        this(applicationContext, properties, collectors, objectMapper, false);
+    }
+
+    /**
+     * @param offline the context holds bean definitions only (see {@link ScanContext#offline()})
+     */
+    DescriptorBuilder(ConfigurableApplicationContext applicationContext, IntegrationMapProperties properties,
+                      List<OperationCollector> collectors, ObjectMapper objectMapper, boolean offline) {
         this.applicationContext = applicationContext;
         this.properties = properties;
         this.collectors = collectors;
         this.objectMapper = objectMapper;
+        this.offline = offline;
     }
 
     public Descriptor build() {
@@ -67,7 +77,7 @@ public class DescriptorBuilder {
         ConfigurableEnvironment environment = applicationContext.getEnvironment();
         ClassLoader classLoader = applicationContext.getClassLoader() != null
                 ? applicationContext.getClassLoader() : ClassUtils.getDefaultClassLoader();
-        ScanContext context = new ScanContext(beanFactory, environment, classLoader, appPackages(beanFactory));
+        ScanContext context = new ScanContext(beanFactory, environment, classLoader, appPackages(beanFactory), offline);
 
         for (OperationCollector collector : collectors) {
             try {

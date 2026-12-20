@@ -37,6 +37,23 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!--
+          For the build order only: the reactor builds the starter before this module, whose jar carries the
+          starter's offline bundle under offline/boot3 (see below). Nothing of it reaches a class path.
+        -->
+        <dependency>
+            <groupId>com.demo</groupId>
+            <artifactId>integration-map-spring-boot-starter</artifactId>
+            <version>${project.version}</version>
+            <type>pom</type>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
@@ -46,6 +63,92 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <!--
+                  The describe command's starters: offline/boot3 (and offline/boot4 with the boot4 profile) hold each
+                  starter's target/offline-bundle, made when the starter is packaged. A build that stops before the
+                  package phase (mvn test) simply has none.
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>offline-boot3</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/offline/boot3</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../integration-map-spring-boot-starter/target/offline-bundle</directory>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>*.jar</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- On unless -Dno-boot4, like the module itself in the parent pom. -->
+            <id>boot4</id>
+            <activation>
+                <property>
+                    <name>!no-boot4</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>com.demo</groupId>
+                    <artifactId>integration-map-spring-boot4-starter</artifactId>
+                    <version>${project.version}</version>
+                    <type>pom</type>
+                    <scope>test</scope>
+                    <exclusions>
+                        <exclusion>
+                            <groupId>*</groupId>
+                            <artifactId>*</artifactId>
+                        </exclusion>
+                    </exclusions>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>offline-boot4</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}/offline/boot4</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}/../integration-map-spring-boot4-starter/target/offline-bundle</directory>
+                                            <filtering>false</filtering>
+                                            <includes>
+                                                <include>*.jar</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

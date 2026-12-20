@@ -18,6 +18,7 @@ After v1, at the user's request:
 - [x] `export` command and offline snapshot mode; local build without Docker; `docs/real-services.md` (decision 28)
 - [x] Starter for Spring Boot 4 (`integration-map-spring-boot4-starter`, same sources, tests on Boot 3.5 and 4.1) (decision 29)
 - [x] Switch on by profile: `integration-map.enabled-profiles: "!prod"` (`EnablementTest`, both Boot lines) (decision 30)
+- [x] `describe` command: descriptors from service jars without starting them (`OfflineDescriberTest` on both Boot lines, `ServiceDescribeTest`) (decision 31)
 
 ## Local build notes
 

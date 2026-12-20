@@ -3,11 +3,15 @@
 Как показать карту интеграций на настоящих сервисах: подключить к ним стартер, один раз выгрузить данные и
 открыть карту на любом ноутбуке — без Docker, Kafka и доступа к сервисам во время показа.
 
+Если сервис не поднять ни локально, ни в Docker, а на стенд стартер не добавить, дескриптор строится прямо из
+jar сервиса, без запуска и без изменений в сервисе — раздел [«Без запуска сервисов»](#без-запуска-сервисов-дескриптор-из-jar).
+
 ## Как это работает
 
 ```
-сервис + стартер ──GET /actuator/integrations──▶ export ──▶ папка snapshot/ (по JSON-файлу на сервис)
-                                                                       │
+сервис + стартер ──GET /actuator/integrations──▶ export ───┐
+jar сервиса (не запуская) ─────────────────────▶ describe ─┴─▶ папка snapshot/ (по JSON-файлу на сервис)
+                                                                          │
                     java -jar integration-map-server.jar --snapshot=snapshot ──▶ UI http://localhost:8090
 ```
 
@@ -22,11 +26,13 @@
    в UI, вычисляется только из дескрипторов.
 3. Поэтому дескрипторы можно **выгрузить один раз** (команда `export` или просто `curl`) и показывать карту из
    папки с файлами — это **офлайн-режим** («снимок»). Сервер в этом режиме сервисы не опрашивает.
+4. Или **построить их из jar** (команда `describe`): тот же сканер работает над собранным jar сервиса, сервис при
+   этом не запускается.
 
 ## Что нужно
 
 - Сервисы: Spring Boot 3.x или 4.x, Java 17+ (проверено на 3.5 и 4.1). Spring Boot 2.7 (javax) не поддерживается.
-- Для сборки: JDK 21, Maven 3.9+, Node 20+. Для показа — только Java 21.
+- Для сборки: JDK 21, Maven 3.9+, Node 20+. Для показа и для `describe` — только Java 21.
 
 ## 1. Собрать
 
@@ -36,7 +42,7 @@
 
 Получится:
 
-- `dist/integration-map-server.jar` — сервер карты с UI внутри (один файл, около 25 МБ);
+- `dist/integration-map-server.jar` — сервер карты с UI и командой `describe` внутри (один файл, около 35 МБ);
 - два стартера в локальном Maven-репозитории `~/.m2`: `com.demo:integration-map-spring-boot-starter:0.1.0`
   (Spring Boot 3) и `com.demo:integration-map-spring-boot4-starter:0.1.0` (Spring Boot 4).
 
@@ -197,6 +203,56 @@ curl -sf http://scoring-service:8080/actuator/integrations      -o snapshot/scor
 
 Имя файла — имя сервиса на карте; если в `карта.yml` такого имени нет, берётся имя из самого дескриптора.
 
+## Без запуска сервисов: дескриптор из jar
+
+Вместо шагов 2 и 4 — если сервис не поднять (нужны база, Kafka, Vault, другие сервисы), а на стенд стартер не
+добавить. Стартер в сервис добавлять не нужно: команда берёт его из jar карты.
+
+```bash
+java -jar integration-map-server.jar describe card-account-service.jar scoring-service.jar --out=snapshot
+```
+
+```
+Строю дескрипторы без запуска сервисов: 2 сервиса → /home/me/map/snapshot
+  ✓ card-account-service.jar  8 операций, 1 предупреждение  → card-account-service.json  (Spring Boot 3.5.16, 1 с)
+  ✓ scoring-service.jar       4 операции  → scoring-service.json  (Spring Boot 3.5.16, 1 с)
+
+Готово 2 из 2.
+```
+
+Дальше — как обычно, шаг 5. Файлы из `describe` и из `export` можно класть в одну папку.
+
+**Как это работает.** Команда распаковывает jar во временную папку и запускает `main` сервиса в отдельной JVM, но
+останавливает его сразу после загрузки контекста, как это делает сам Spring при AOT-сборке. Настройки читаются,
+профили и условия (`@Profile`, `@ConditionalOn…`) применяются, определения бинов регистрируются, но **бины сервиса
+не создаются**: к базе, Kafka и другим сервисам никто не подключается, порт не открывается. Дальше работает тот же
+сканер, что и в стартере. На демо файлы из `describe` совпадают с выгруженными у работающих сервисов байт в байт
+(кроме времени построения).
+
+- **jar** — тот, что собирает `mvn package` (spring-boot-maven-plugin; в манифесте есть `Start-Class`), на Spring
+  Boot 3.x или 4.x. Версию команда определяет сама и берёт подходящий стартер. Java нужна не старее той, под которую
+  собран сервис; другая java — `--java=путь/к/java`.
+- **Настройки** — те, что внутри jar (`application.yml` и профильные файлы), плюс переданные в команде:
+  `--profile=stage` — профиль, `--свойство=значение` — любое свойство, `--spring.config.additional-location=file:./stage.yml`
+  — целый файл. Важны настройки, от которых зависят топики, URL Feign-клиентов, `@Profile` и
+  `spring.application.name`: то, что на стенде приходит из переменных окружения или ConfigMap, передайте сами.
+- **Config Server, Vault, Consul.** Если сервис импортирует из них настройки (`spring.config.import`), он обратится
+  к ним ещё до загрузки контекста; без доступа команда остановится с ошибкой. Тогда соберите нужные настройки в файл
+  и передайте его вместо настроек из jar: `--spring.config.location=file:./describe.yml`.
+- **Без fat jar** (например, образ собирается Jib): `mvn dependency:copy-dependencies`, затем
+  `describe --classpath=target/classes:target/dependency/* --main-class=com.acme.Application` (на Windows
+  разделитель `;`).
+- **Ошибка** — команда пишет причину одной строкой и путь к журналу запуска; код выхода `1`.
+
+Чего в дескрипторе из jar нет по сравнению с работающим сервисом:
+
+- значений, которые вычисляет только работающий код: например, топик в поле, заполненном в `@PostConstruct`, —
+  будет предупреждение `UNRESOLVED_TOPIC`, как для топиков, собранных конкатенацией. Поля с `@Value` и объекты
+  `@ConfigurationProperties` читаются из настроек;
+- SpEL, который ссылается на бины (`#{@topics.orders}`);
+- префиксов путей из `WebMvcConfigurer.configurePathMatch`;
+- настроек ObjectMapper из кода: имена полей в схемах учитывают только `spring.jackson.property-naming-strategy`.
+
 ## 5. Показать
 
 ```bash
@@ -233,7 +289,10 @@ java -jar integration-map-server.jar --config=карта.yml --port=8090
 | у сервиса на карте нет связей | имя на карте не совпадает с тем, как его вызывают другие (см. «Имена важны») |
 | вызов ушёл во «внешнюю систему», хотя сервис есть на карте | то же: хост в URL клиента не совпал с именем или `url` сервиса |
 | топики не соединились | топик вычисляется во время выполнения — смотрите предупреждение `UNRESOLVED_TOPIC` и укажите `@IntegrationInfo(topic = ...)` |
-| два сервиса с именем `application` | в сервисах не задан `spring.application.name` |
+| два сервиса с именем `application` | в сервисах не задан `spring.application.name` (для `describe` — передайте `--spring.application.name=…`) |
+| `describe`: «нет Start-Class» | это не fat jar Spring Boot: соберите `mvn package` со spring-boot-maven-plugin или передайте `--classpath` и `--main-class` |
+| `describe`: `Could not resolve placeholder`, `ConfigDataResourceNotFoundException` | сервису не хватает настройки или файла: передайте `--свойство=значение`, профиль или файл настроек |
+| `describe`: `UnsupportedClassVersionError` | сервис собран под более новую Java — `--java=путь/к/java` |
 
 Чего карта не видит вообще (RestTemplate, WebClient, gateway с переписыванием URL, Spring Cloud Stream и т. п.) —
 в разделе «Слепые зоны» [README](../README.md#слепые-зоны).

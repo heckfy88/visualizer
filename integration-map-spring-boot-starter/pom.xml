@@ -115,5 +115,57 @@
                 </includes>
             </resource>
         </resources>
+        <plugins>
+            <plugin>
+                <!--
+                  target/offline-bundle: this starter and the libraries it needs that a Spring Boot service may lack.
+                  The map's jar carries it (see integration-map-server) for the describe command, which adds it to a
+                  service's class path to build the descriptor without starting the service. Spring and the libraries
+                  the collectors read (Kafka, OpenFeign, Kotlin) always come from the service.
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>offline-bundle</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/offline-bundle</outputDirectory>
+                            <includeScope>runtime</includeScope>
+                            <excludeGroupIds>org.springframework,org.springframework.boot,org.springframework.cloud,org.springframework.kafka,org.springframework.retry,io.micrometer,org.apache.kafka,com.github.luben,at.yawk.lz4,org.xerial.snappy,org.jetbrains.kotlin,org.jetbrains,org.jspecify,jakarta.servlet,io.github.openfeign,commons-fileupload,commons-logging</excludeGroupIds>
+                            <excludeArtifactIds>commons-text</excludeArtifactIds>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>offline-bundle-starter</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/offline-bundle</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.build.directory}</directory>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>${project.build.finalName}.jar</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 </project>

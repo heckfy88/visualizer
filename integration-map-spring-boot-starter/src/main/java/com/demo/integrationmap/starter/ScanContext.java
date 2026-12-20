@@ -3,7 +3,10 @@ package com.demo.integrationmap.starter;
 import com.demo.integrationmap.model.Warning;
 import com.demo.integrationmap.model.WarningCode;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.util.ClassUtils;
 
@@ -17,6 +20,9 @@ import java.util.function.BiConsumer;
 /**
  * Everything collectors need: the bean factory, the environment, what counts as app code, and where
  * to put operations and warnings.
+ * <p>
+ * Offline ({@link #offline()}, the {@code describe} command) the bean factory holds bean definitions only:
+ * collectors may read definitions, types and configuration, but must not ask for a bean.
  */
 public final class ScanContext {
 
@@ -28,16 +34,56 @@ public final class ScanContext {
     private final ConfigurableEnvironment environment;
     private final ClassLoader classLoader;
     private final List<String> appPackages;
+    private final boolean offline;
     private final List<OperationDraft> drafts = new ArrayList<>();
     private final List<Warning> warnings = new ArrayList<>();
     private Map<String, Class<?>> appBeans;
+    private ConfigurableBeanFactory expressionBeans;
 
     public ScanContext(ConfigurableListableBeanFactory beanFactory, ConfigurableEnvironment environment,
                        ClassLoader classLoader, List<String> appPackages) {
+        this(beanFactory, environment, classLoader, appPackages, false);
+    }
+
+    /**
+     * @param offline true when the service is not running and no bean exists (see {@link OfflineDescriber})
+     */
+    public ScanContext(ConfigurableListableBeanFactory beanFactory, ConfigurableEnvironment environment,
+                       ClassLoader classLoader, List<String> appPackages, boolean offline) {
         this.beanFactory = beanFactory;
         this.environment = environment;
         this.classLoader = classLoader;
         this.appPackages = List.copyOf(appPackages);
+        this.offline = offline;
+    }
+
+    /**
+     * True when the descriptor is built from bean definitions, without starting the service: there are no
+     * beans to read values from, and asking for one would create it outside a running application.
+     */
+    public boolean offline() {
+        return offline;
+    }
+
+    /**
+     * The beans SpEL may reach: all of them in a running service; offline only {@code environment},
+     * {@code systemProperties} and {@code systemEnvironment}, so evaluating an expression never creates a bean.
+     */
+    public ConfigurableBeanFactory expressionBeans() {
+        if (!offline) {
+            return beanFactory;
+        }
+        if (expressionBeans == null) {
+            DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+            beans.setBeanClassLoader(classLoader);
+            beans.registerSingleton(ConfigurableApplicationContext.ENVIRONMENT_BEAN_NAME, environment);
+            beans.registerSingleton(ConfigurableApplicationContext.SYSTEM_PROPERTIES_BEAN_NAME,
+                    environment.getSystemProperties());
+            beans.registerSingleton(ConfigurableApplicationContext.SYSTEM_ENVIRONMENT_BEAN_NAME,
+                    environment.getSystemEnvironment());
+            expressionBeans = beans;
+        }
+        return expressionBeans;
     }
 
     public ConfigurableListableBeanFactory beanFactory() {

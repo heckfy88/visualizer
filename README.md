@@ -2,8 +2,8 @@
 
 Интерактивная карта всех Spring-сервисов бизнес-процесса и того, как они общаются между собой: REST-вызовы,
 топики Kafka, задачи по расписанию, структура передаваемых данных и проблемы между сервисами. Карта строится по
-коду запущенных сервисов, а не по трафику, поэтому полна с первой минуты: задача, которая запускается раз в
-неделю, видна сразу.
+коду сервисов — запущенных или просто собранных в jar, — а не по трафику, поэтому полна с первой минуты: задача,
+которая запускается раз в неделю, видна сразу.
 
 ```
 [сервис + стартер] --GET /actuator/integrations--> [integration-map-server] --/api/*--> [UI в браузере]
@@ -35,6 +35,17 @@ java -jar dist/integration-map-server.jar --snapshot=snapshot --config=карт�
 `export` один раз забирает дескрипторы работающих сервисов в папку (по JSON-файлу на сервис; можно и обычным
 `curl`), а сервер в офлайн-режиме (`--snapshot`) строит карту из этой папки — без Docker, Kafka и доступа к
 сервисам. Шаблон конфигурации — [docs/map.example.yml](docs/map.example.yml).
+
+Если сервис не запустить (нужны база, Kafka, Vault) — дескриптор строится из его jar, без запуска и без стартера в
+сервисе:
+
+```bash
+java -jar dist/integration-map-server.jar describe card-account-service.jar scoring-service.jar --profile=stage --out=snapshot
+```
+
+`describe` запускает `main` сервиса до загрузки контекста и останавливает его, как Spring при AOT-сборке: бины не
+создаются, никто никуда не подключается. Подробности и ограничения — в
+[docs/real-services.md](docs/real-services.md#без-запуска-сервисов-дескриптор-из-jar).
 
 ## Запустить демо
 
@@ -215,6 +226,7 @@ integration-map:
 ```bash
 java -jar integration-map-server.jar [--config=карта.yml] [--snapshot=папка] [--port=8080]
 java -jar integration-map-server.jar export [--config=карта.yml] [--out=snapshot] [--header="Имя: значение"] [имя=]URL...
+java -jar integration-map-server.jar describe СЕРВИС.jar... [--out=snapshot] [--profile=ПРОФИЛЬ] [--свойство=значение]...
 java -jar integration-map-server.jar --help
 ```
 

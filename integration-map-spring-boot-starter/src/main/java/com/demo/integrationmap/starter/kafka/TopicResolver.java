@@ -8,6 +8,8 @@ import org.objectweb.asm.Type;
 import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.util.ClassUtils;
@@ -26,6 +28,10 @@ import java.util.Optional;
  * Turns the symbolic topic of a send site into a value, using live beans: bean fields, getters on
  * {@code @ConfigurationProperties} beans, and static fields. Never creates beans and never calls
  * anything but trivial getters and configuration-properties getters.
+ * <p>
+ * Offline there are no beans: a field's value comes from its {@code @Value} (or that of the constructor parameter
+ * that sets it), and a {@code @ConfigurationProperties} object is bound from the configuration the way Spring Boot
+ * binds it. A value only the running code computes stays unresolved.
  */
 final class TopicResolver {
 
@@ -98,6 +104,9 @@ final class TopicResolver {
     }
 
     private Resolution beanField(Class<?> owner, String fieldOwner, String fieldName) throws ClassNotFoundException, IllegalAccessException {
+        if (context.offline()) {
+            return offlineField(owner, fieldOwner, fieldName);
+        }
         Object bean = liveBean(owner);
         if (bean == null) {
             return Resolution.unresolved("Топик — поле " + owner.getSimpleName() + ", а это не singleton-бин.");
@@ -114,6 +123,47 @@ final class TopicResolver {
         }
         return Resolution.unresolved("Поле " + declaring.getSimpleName() + "." + fieldName + " во время выполнения "
                 + (value == null ? "равно null" : "не String") + ".");
+    }
+
+    /** Offline: the field's {@code @Value} (or its constructor parameter's), resolved against the configuration. */
+    private Resolution offlineField(Class<?> owner, String fieldOwner, String fieldName) throws ClassNotFoundException {
+        Class<?> declaring = ClassUtils.forName(fieldOwner.replace('/', '.'), context.classLoader());
+        Field f = ReflectionUtils.findField(declaring, fieldName);
+        if (f == null) {
+            return Resolution.unresolved("Поле " + fieldName + " не найдено.");
+        }
+        String source = valueSource(declaring, f);
+        if (source == null) {
+            return Resolution.unresolved("Топик — поле " + owner.getSimpleName() + "." + fieldName
+                    + ": его значение известно только запущенному сервису (дескриптор построен без запуска).");
+        }
+        Object value = KafkaListenerCollector.resolveExpression(context, source);
+        if (value instanceof String topic && !topic.isBlank() && !topic.contains("${") && !topic.contains("#{")) {
+            return new Resolution(topic.trim(), ResolvedBy.BEAN_FIELD, source, null);
+        }
+        return Resolution.unresolved("Топик — поле " + owner.getSimpleName() + "." + fieldName + " из " + source
+                + ", а в настройках, с которыми построен дескриптор, этого значения нет.");
+    }
+
+    /**
+     * Offline stand-in for a live {@code @ConfigurationProperties} bean of this type: a new instance bound from the
+     * configuration; null if the type is not one (on the class, or on the {@code @Bean} method that makes it).
+     */
+    private Object boundProperties(Class<?> type) {
+        ConfigurationProperties annotation = AnnotatedElementUtils.findMergedAnnotation(type, ConfigurationProperties.class);
+        if (annotation == null) {
+            for (String name : context.beanFactory().getBeanNamesForType(type, true, false)) {
+                annotation = context.beanFactory().findAnnotationOnBean(name, ConfigurationProperties.class, false);
+                if (annotation != null) {
+                    break;
+                }
+            }
+        }
+        if (annotation == null) {
+            return null;
+        }
+        String prefix = annotation.prefix().isEmpty() ? annotation.value() : annotation.prefix();
+        return Binder.get(context.environment()).bindOrCreate(prefix, Bindable.of(type));
     }
 
     /** The raw {@code @Value} of the field, or of the constructor parameter that sets it. */
@@ -156,19 +206,27 @@ final class TopicResolver {
         }
         Object target;
         if (root instanceof ValueExpr.This self) {
-            target = liveBean(classOf(self));
+            target = context.offline() ? boundProperties(classOf(self)) : liveBean(classOf(self));
         } else if (root instanceof ValueExpr.Field field && field.target() instanceof ValueExpr.This self) {
             owner = classOf(self);
-            Object bean = liveBean(owner);
-            if (bean == null) {
-                return Resolution.unresolved("Топик берётся из " + owner.getSimpleName() + ", а это не singleton-бин.");
-            }
             Field f = ReflectionUtils.findField(ClassUtils.forName(field.owner().replace('/', '.'), context.classLoader()), field.name());
             if (f == null) {
                 return Resolution.unresolved("Field " + field.name() + " was not found.");
             }
-            ReflectionUtils.makeAccessible(f);
-            target = f.get(bean);
+            if (context.offline()) {
+                target = boundProperties(f.getType());
+                if (target == null) {
+                    return Resolution.unresolved("Топик берётся из поля " + owner.getSimpleName() + "." + f.getName()
+                            + ": без запущенного сервиса читаются только объекты @ConfigurationProperties.");
+                }
+            } else {
+                Object bean = liveBean(owner);
+                if (bean == null) {
+                    return Resolution.unresolved("Топик берётся из " + owner.getSimpleName() + ", а это не singleton-бин.");
+                }
+                ReflectionUtils.makeAccessible(f);
+                target = f.get(bean);
+            }
         } else if (root == null && !chain.isEmpty()) {
             return Resolution.unresolved("Топик — результат вызова статического метода (" + chain.get(0).name() + ").");
         } else if (root instanceof ValueExpr.Field field && field.target() == null) {

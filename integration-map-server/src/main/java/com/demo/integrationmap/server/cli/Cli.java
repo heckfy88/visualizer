@@ -31,6 +31,20 @@ public final class Cli {
                 --header=…        заголовок для всех запросов, например "Authorization: Bearer …"
                 URL               адрес сервиса (с context path); имя возьмётся из дескриптора
                 имя=URL           то же с явным именем
+
+            Построить дескрипторы из jar, не запуская сервисы (без БД, Kafka и доступа к сети):
+              java -jar integration-map-server.jar describe СЕРВИС.jar... [--out=snapshot] [--profile=ПРОФИЛЬ]
+                                                            [--свойство=значение]...
+
+                СЕРВИС.jar        jar сервиса на Spring Boot 3.x или 4.x, как его собирает mvn package
+                --out=ПАПКА       куда писать <сервис>.json, по умолчанию ./snapshot
+                --profile=…       активные профили сервиса (spring.profiles.active)
+                --свойство=…      настройка сервиса, например --spring.application.name=card-service
+                --main-class=…    главный класс, если в jar нет Start-Class
+                --classpath=…     вместо jar: классы и библиотеки сервиса, например
+                                  target/classes:target/dependency/* (вместе с --main-class)
+                --boot=3|4        версия Spring Boot, если её не видно по библиотекам
+                --java=ПУТЬ       другая java для сервиса (по умолчанию та же, что запускает карту)
             """;
 
     /** What {@code --config=…} becomes. */
