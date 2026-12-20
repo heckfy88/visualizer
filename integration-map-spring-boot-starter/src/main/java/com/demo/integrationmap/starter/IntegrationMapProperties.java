@@ -12,10 +12,17 @@ import java.util.List;
 public class IntegrationMapProperties {
 
     /**
-     * Turns the library on. Off by default: the descriptor shows internal topology, so enable it in
-     * sandbox profiles only.
+     * Turns the library on everywhere. Off by default: the descriptor shows internal topology, so keep it
+     * out of production (see enabled-profiles). false turns it off even where enabled-profiles match.
      */
     private boolean enabled = false;
+
+    /**
+     * Turns the library on only where the active Spring profiles match, e.g. "!prod" for everywhere
+     * except prod (quote it in YAML). Takes profile expressions with !, & and |; several values match
+     * if any one does, so exclude two profiles with "!prod & !preprod".
+     */
+    private List<String> enabledProfiles = new ArrayList<>();
 
     /** Team that owns the service. */
     private String team;
@@ -32,6 +39,14 @@ public class IntegrationMapProperties {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public List<String> getEnabledProfiles() {
+        return enabledProfiles;
+    }
+
+    public void setEnabledProfiles(List<String> enabledProfiles) {
+        this.enabledProfiles = enabledProfiles;
     }
 
     public String getTeam() {

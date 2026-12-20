@@ -86,14 +86,15 @@ swagger-core). Если сервис меняет имена полей в JSON,
 `spring.jackson.property-naming-strategy` (например, `SNAKE_CASE`) — стартер его учтёт. Стратегия, заданная только
 в коде (`JsonMapperBuilderCustomizer`), в схемы не попадёт.
 
-Настройки — лучше в профиле тестового стенда (дескриптор раскрывает внутреннюю топологию):
+Настройки. Дескриптор раскрывает внутреннюю топологию, поэтому на проде стартер лучше держать выключенным — для
+этого есть `enabled-profiles`:
 
 ```yaml
 spring:
   application:
     name: card-account-service          # обязательно: это имя сервиса на карте
 integration-map:
-  enabled: true                         # по умолчанию выключено
+  enabled-profiles: "!prod"             # включён везде, кроме профиля prod (по умолчанию выключен)
   team: Карточный процессинг            # необязательно
   description: Открывает карточные счета и блокирует карты   # необязательно
   scan-packages: []                     # необязательно: доп. пакеты, например общая библиотека Feign-клиентов
@@ -103,6 +104,23 @@ management:
       exposure:
         include: health,info,integrations
 ```
+
+Где стартер работает:
+
+| Настройка | Где работает |
+|---|---|
+| ничего не задано | нигде (по умолчанию) |
+| `enabled-profiles: "!prod"` | везде, кроме профиля `prod`, в том числе при локальном запуске без профилей |
+| `enabled-profiles: "!prod & !preprod"` | везде, кроме `prod` и `preprod` |
+| `enabled-profiles: dev, stage` | только в `dev` и `stage` |
+| `enabled: true` | везде |
+| `enabled: false` | нигде, даже если профиль подходит под `enabled-profiles` |
+
+- Кавычки вокруг `"!prod"` обязательны: без них YAML примет `!prod` за тег. В `.properties` кавычки не нужны.
+- Значения через запятую — это «или»: `"!prod, !preprod"` включит стартер и на проде (там не активен `preprod`).
+  Чтобы исключить несколько профилей, соединяйте их через `&`.
+- Если стенды отличаются не профилями Spring, а настройками развёртывания, задайте переменную окружения
+  `INTEGRATIONMAP_ENABLED=true` только на тестовых стендах.
 
 Аннотации не нужны. Где карта видит неоднозначность (например, топик собирается из строк во время выполнения),
 она покажет предупреждение с подсказкой: такие места можно уточнить аннотацией `@IntegrationInfo(topic = "...")`.
@@ -118,7 +136,8 @@ curl -s http://card-account-service:8080/actuator/integrations | head -c 300
 
 - `200` и JSON с `"formatVersion"` — всё работает;
 - `503` — сервис ещё сканирует себя, повторите через несколько секунд;
-- `404` — стартер не подключён, `integration-map.enabled` не `true` или `integrations` нет в `exposure.include`.
+- `404` — стартер не подключён или не включён на этом стенде (`enabled` / `enabled-profiles`), либо `integrations`
+  нет в `exposure.include`.
 
 ## 3. Описать карту
 
@@ -207,7 +226,7 @@ java -jar integration-map-server.jar --config=карта.yml --port=8090
 
 | Что видно | В чём дело |
 |---|---|
-| `HTTP 404` при выгрузке | стартер не подключён, `integration-map.enabled` не `true` или `integrations` не открыт в `management.endpoints.web.exposure.include`; либо actuator на другом порту — задайте `descriptor-url` |
+| `HTTP 404` при выгрузке | стартер не подключён или не включён на этом стенде (`integration-map.enabled` / `enabled-profiles` — проверьте активный профиль), `integrations` не открыт в `management.endpoints.web.exposure.include`; либо actuator на другом порту — задайте `descriptor-url` |
 | `HTTP 401` / `HTTP 403` | нужна авторизация — `headers` в конфигурации или `--header` |
 | `HTTP 503` | сервис ещё сканирует себя — повторите через несколько секунд |
 | «ответ не похож на дескриптор» | по адресу отвечает что-то другое (страница входа, gateway) — проверьте `url` |

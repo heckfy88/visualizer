@@ -97,3 +97,10 @@ Choices made where the spec left room. Newest last.
     `JsonNode`, which Boot 4's Jackson 3 actuator would write as a bean (`{"array":false,...}`); and without a
     Jackson 2 `ObjectMapper` bean (Boot 4) schemas use swagger's mapper plus `spring.jackson.property-naming-strategy`.
     The fixture's descriptor is byte-for-byte the same on both lines apart from `generatedAt`.
+30. **On everywhere except production** (at the user's request): `integration-map.enabled-profiles` takes Spring
+    profile expressions, e.g. `"!prod"`, and turns the starter on only where the active profiles match. Several
+    values match if any one does (as with `@Profile`), so excluding two profiles takes `"!prod & !preprod"`.
+    `enabled=false` still turns it off everywhere, `enabled=true` alone still means everywhere, and with both set the
+    profiles decide. A custom condition (`OnIntegrationMapEnabledCondition`) replaced `@ConditionalOnProperty`
+    because it has to tell an unset `enabled` from `false`. It binds through `Binder`, so YAML lists and environment
+    variables (`INTEGRATIONMAP_ENABLEDPROFILES`) work; any `enabled` value other than `true` still counts as off.

@@ -762,7 +762,8 @@ public final class GraphBuilder {
             issue("SERVICE_UNREACHABLE", "WARN", message, "SERVER", state.name(), List.of("svc:" + state.name()), null,
                     source.snapshot()
                             ? "Выгрузите дескриптор сервиса в папку снимка командой export (или curl) и нажмите «Обновить»."
-                            : "Проверьте, что сервис запущен с integration-map.enabled=true и открывает эндпоинт integrations"
+                            : "Проверьте, что стартер в сервисе включён (integration-map.enabled=true или профиль сервиса"
+                            + " подходит под integration-map.enabled-profiles) и эндпоинт integrations открыт"
                             + " (management.endpoints.web.exposure.include).");
         }
     }

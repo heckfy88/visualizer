@@ -9,21 +9,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
 /**
- * Active only with {@code integration-map.enabled=true}. Each collector switches on with the library
- * it reads (Spring MVC, OpenFeign, Spring Kafka, scheduling), so a service without Kafka still works.
+ * Active with {@code integration-map.enabled=true}, or where the active profiles match
+ * {@code integration-map.enabled-profiles} (see {@link OnIntegrationMapEnabledCondition}). Each collector
+ * switches on with the library it reads (Spring MVC, OpenFeign, Spring Kafka, scheduling), so a service
+ * without Kafka still works.
  */
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "integration-map", name = "enabled", havingValue = "true")
+@Conditional(OnIntegrationMapEnabledCondition.class)
 @EnableConfigurationProperties(IntegrationMapProperties.class)
 public class IntegrationMapAutoConfiguration {
 

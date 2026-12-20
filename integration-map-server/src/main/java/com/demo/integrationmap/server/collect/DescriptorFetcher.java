@@ -82,7 +82,8 @@ public final class DescriptorFetcher {
         return new Result(null, null, switch (status) {
             case 503 -> "сервис ещё сканирует себя (HTTP 503)";
             case 401, 403 -> "HTTP " + status + " от " + url + ": нужна авторизация — задайте headers для этого сервиса";
-            case 404 -> "HTTP 404 от " + url + ": эндпоинта нет — подключён ли стартер, задано ли integration-map.enabled=true"
+            case 404 -> "HTTP 404 от " + url + ": эндпоинта нет — подключён ли стартер, включён ли он"
+                    + " (integration-map.enabled=true или профиль сервиса подходит под integration-map.enabled-profiles)"
                     + " и открыт ли integrations в management.endpoints.web.exposure.include?";
             default -> "HTTP " + status + " от " + url;
         });
