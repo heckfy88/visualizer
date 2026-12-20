@@ -55,7 +55,7 @@ async function waitForServices() {
         await api('/api/refresh', { method: 'POST' }).catch(() => {});
       }
       const status = await api('/api/status');
-      const line = `${status.servicesUp}/${status.servicesConfigured} services UP`;
+      const line = `сервисов UP: ${status.servicesUp}/${status.servicesConfigured}`;
       if (line !== last) {
         console.log(dim(`  … ${line}`));
         last = line;
@@ -64,7 +64,7 @@ async function waitForServices() {
         return status;
       }
     } catch (e) {
-      const line = `map server not reachable yet (${e.message})`;
+      const line = `сервер карты пока недоступен (${e.message})`;
       if (line !== last) {
         console.log(dim(`  … ${line}`));
         last = line;
@@ -76,11 +76,11 @@ async function waitForServices() {
   try {
     const graph = await api('/api/graph');
     const waiting = graph.services.filter((s) => s.status !== 'UP').map((s) => `${s.name} (${s.status}${s.lastError ? `: ${s.lastError}` : ''})`);
-    detail = waiting.length ? ` Still waiting for: ${waiting.join(', ')}.` : '';
+    detail = waiting.length ? ` Всё ещё ждём: ${waiting.join(', ')}.` : '';
   } catch {
-    detail = ` The map server at ${BASE} is not reachable.`;
+    detail = ` Сервер карты ${BASE} недоступен.`;
   }
-  throw new Error(`Gave up after ${Math.round(WAIT_MS / 1000)} s: not all ${expected.servicesConfigured} services are UP.${detail}`);
+  throw new Error(`Сдаёмся через ${Math.round(WAIT_MS / 1000)} с: не все ${expected.servicesConfigured} сервисов в статусе UP.${detail}`);
 }
 
 function linkKey(l) {
@@ -88,26 +88,26 @@ function linkKey(l) {
 }
 
 async function main() {
-  console.log(`Integration map verification against ${BASE}\n`);
-  console.log('Waiting for services');
+  console.log(`Проверка карты интеграций: ${BASE}\n`);
+  console.log('Ожидание сервисов');
   await waitForServices();
   await api('/api/refresh', { method: 'POST' });
-  check(true, `all ${expected.servicesConfigured} services are UP`);
+  check(true, `все ${expected.servicesConfigured} сервисов в статусе UP`);
 
   const graph = await api('/api/graph');
 
-  console.log('\nLinks');
+  console.log('\nСвязи');
   const actualLinks = new Set(graph.links.map(linkKey));
   const wantedLinks = new Set(expected.links.map(linkKey));
   const missing = [...wantedLinks].filter((k) => !actualLinks.has(k));
   const extra = [...actualLinks].filter((k) => !wantedLinks.has(k));
-  check(missing.length === 0, `all ${wantedLinks.size} expected links present`, missing.length ? `missing:\n        ${missing.join('\n        ')}` : '');
-  check(extra.length === 0, 'no unexpected links', extra.length ? `unexpected:\n        ${extra.join('\n        ')}` : '');
+  check(missing.length === 0, `все ${wantedLinks.size} ожидаемых связей на месте`, missing.length ? `не хватает:\n        ${missing.join('\n        ')}` : '');
+  check(extra.length === 0, 'лишних связей нет', extra.length ? `лишние:\n        ${extra.join('\n        ')}` : '');
   const rest = graph.links.filter((l) => l.type === 'REST').length;
   const kafka = graph.links.length - rest;
-  console.log(dim(`    ${graph.links.length} links: ${rest} REST, ${kafka} Kafka`));
+  console.log(dim(`    связей: ${graph.links.length} (REST: ${rest}, Kafka: ${kafka})`));
 
-  console.log('\nFindings (spec 7.3)');
+  console.log('\nНаходки (спецификация, 7.3)');
   const matched = new Set();
   for (const finding of expected.findings) {
     const issue = graph.issues.find(
@@ -116,49 +116,49 @@ async function main() {
     const mentions = finding.mentions || [];
     const ok = !!issue && mentions.every((m) => issue.message.includes(m));
     check(ok, `${finding.severity.padEnd(5)} ${finding.code} — ${short(finding.subject)}`,
-      !issue ? 'not found' : `message lacks one of ${JSON.stringify(mentions)}: ${issue.message}`);
+      !issue ? 'не найдено' : `в сообщении нет одного из ${JSON.stringify(mentions)}: ${issue.message}`);
     if (issue) matched.add(issue.id);
   }
   const unexpected = graph.issues.filter((i) => !matched.has(i.id) && i.severity !== 'INFO');
-  check(unexpected.length === 0, 'nothing else at ERROR or WARN',
+  check(unexpected.length === 0, 'других ERROR и WARN нет',
     unexpected.map((i) => `${i.severity} ${i.code}: ${i.message}`).join('\n      '));
 
-  console.log('\nShape of the map');
+  console.log('\nФорма карты');
   const hubs = graph.services.filter((s) => s.hub).map((s) => s.name).sort();
-  check(same(hubs, expected.hubs), `hubs: ${expected.hubs.join(', ')}`, `got ${hubs.join(', ') || 'none'}`);
+  check(same(hubs, expected.hubs), `хабы: ${expected.hubs.join(', ')}`, `получено: ${hubs.join(', ') || 'ничего'}`);
   const externals = graph.externals.map((e) => e.name).sort();
-  check(same(externals, expected.externals), `external systems: ${expected.externals.join(', ')}`, `got ${externals.join(', ') || 'none'}`);
+  check(same(externals, expected.externals), `внешние системы: ${expected.externals.join(', ')}`, `получено: ${externals.join(', ') || 'ничего'}`);
   const technical = graph.operations.filter((o) => o.technical).map((o) => o.id).sort();
-  check(same(technical, expected.technical), 'technical endpoints', `got ${technical.join(', ') || 'none'}`);
+  check(same(technical, expected.technical), 'технические эндпоинты', `получено: ${technical.join(', ') || 'ничего'}`);
   for (const s of expected.sensitive) {
     const link = graph.links.find((l) => l.id === s.link);
     const fields = link ? [...new Set(link.sensitive.map((f) => f.path))].sort() : [];
-    check(same(fields, s.fields), `${short(s.link)} carries ${s.fields.join(', ')}`, `got ${fields.join(', ') || 'nothing'}`);
+    check(same(fields, s.fields), `${short(s.link)} передаёт ${s.fields.join(', ')}`, `получено: ${fields.join(', ') || 'ничего'}`);
   }
   const field = expected.lineage.field;
   const carrying = new Set(graph.links.filter((l) => l.fields.some((f) => f.path === field || f.path.endsWith(`.${field}`))).map((l) => l.id));
   check(expected.lineage.mustInclude.every((id) => carrying.has(id)),
-    `field lineage of ${field}: ${carrying.size} links, including the credit-bureau call`);
+    `путь данных поля ${field}: связей — ${carrying.size}, включая вызов credit-bureau`);
 
-  console.log('\nProcess traces');
+  console.log('\nТрассировки процессов');
   for (const [presetId, wanted] of Object.entries(expected.traces)) {
     const preset = graph.presets.find((p) => p.id === presetId);
-    if (!check(!!preset && !preset.broken, `preset ${presetId} resolves`, preset ? preset.reason : 'not configured')) continue;
+    if (!check(!!preset && !preset.broken, `сценарий ${presetId} находит точку входа`, preset ? preset.reason : 'не настроен')) continue;
     const trace = await api(`/api/trace?from=${encodeURIComponent(preset.from)}`);
     const nodes = new Set(trace.nodes.map((n) => n.id));
     const notReached = wanted.mustReach.filter((id) => !nodes.has(id));
     const steps = Math.max(...trace.nodes.map((n) => n.step));
-    check(notReached.length === 0, `${presetId}: ${steps} steps, reaches ${wanted.mustReach.length} required nodes`,
-      `not reached: ${notReached.join(', ')}`);
+    check(notReached.length === 0, `${presetId}: шагов — ${steps}, доходит до всех ${wanted.mustReach.length} обязательных узлов`,
+      `не достигнуты: ${notReached.join(', ')}`);
     for (const job of wanted.scheduleContinuations || []) {
-      check(trace.links.some((l) => l.type === 'SCHEDULE' && l.inferred && l.to === job), `${presetId}: continues on schedule to ${short(job)}`);
+      check(trace.links.some((l) => l.type === 'SCHEDULE' && l.inferred && l.to === job), `${presetId}: продолжение по расписанию в ${short(job)}`);
     }
-    check(!trace.truncated, `${presetId}: not truncated`, trace.truncatedReason);
+    check(!trace.truncated, `${presetId}: не обрезан`, trace.truncatedReason);
   }
 
-  console.log(`\n${failures === 0 ? green('PASSED') : red('FAILED')}: ${passes} checks passed, ${failures} failed.`);
+  console.log(`\n${failures === 0 ? green('ПРОЙДЕНО') : red('ПРОВАЛЕНО')}: проверок пройдено — ${passes}, провалено — ${failures}.`);
   if (failures === 0) {
-    console.log(`Open the map: ${process.env.UI_URL || 'http://localhost:8090'}`);
+    console.log(`Открыть карту: ${process.env.UI_URL || 'http://localhost:8090'}`);
   }
   process.exit(failures === 0 ? 0 : 1);
 }
@@ -174,6 +174,6 @@ function short(id) {
 }
 
 main().catch((e) => {
-  console.error(`\n${red('FAILED')}: ${e.message}`);
+  console.error(`\n${red('ПРОВАЛЕНО')}: ${e.message}`);
   process.exit(1);
 });

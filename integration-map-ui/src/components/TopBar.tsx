@@ -1,16 +1,20 @@
-import { Map as MapIcon, Monitor, Moon, RefreshCw, Search, Sun, Table2, Workflow } from 'lucide-react';
+import { Archive, Map as MapIcon, Monitor, Moon, RefreshCw, Search, Sun, Table2, Workflow } from 'lucide-react';
 import type { View } from '../lib/router';
-import { timeAgo } from '../lib/format';
+import { formatDateTime, plural, pluralWord, timeAgo } from '../lib/format';
 import { useData, useNow } from '../state/data';
 import { useUrlState } from '../state/url';
 import type { ThemePreference } from '../state/theme';
 import { cx, IconButton, Kbd, SEVERITY_META, Skeleton } from './common/ui';
 
 const VIEWS: { id: View; label: string; icon: typeof MapIcon; key: string }[] = [
-  { id: 'map', label: 'Map', icon: MapIcon, key: '1' },
-  { id: 'process', label: 'Process', icon: Workflow, key: '2' },
-  { id: 'table', label: 'Table', icon: Table2, key: '3' },
+  { id: 'map', label: 'Карта', icon: MapIcon, key: '1' },
+  { id: 'process', label: 'Процесс', icon: Workflow, key: '2' },
+  { id: 'table', label: 'Таблица', icon: Table2, key: '3' },
 ];
+
+const THEME_LABEL: Record<ThemePreference, string> = { system: 'как в системе', light: 'светлая', dark: 'тёмная' };
+
+const SNAPSHOT_HINT = 'Офлайн-режим: данные загружены из сохранённых файлов, сервисы не опрашиваются. Кнопка обновления перечитывает папку.';
 
 export function Logo() {
   return (
@@ -40,18 +44,36 @@ export function TopBar({
   const issueTotal = stats ? stats.issuesBySeverity.ERROR + stats.issuesBySeverity.WARN + stats.issuesBySeverity.INFO : 0;
   const ThemeIcon = theme.preference === 'system' ? Monitor : theme.preference === 'dark' ? Moon : Sun;
   const switchView = (view: View) => url.update({}, { view });
+  const snapshot = graph?.mode === 'SNAPSHOT';
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-[#0f141d]">
       <div className="flex items-center gap-2.5">
         <Logo />
         <div className="leading-tight whitespace-nowrap">
-          <div className="text-[14px] font-semibold tracking-tight text-slate-900 dark:text-white">Integration Map</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Card process</div>
+          <div className="text-[14px] font-semibold tracking-tight text-slate-900 dark:text-white">Карта интеграций</div>
+          {graph?.title || snapshot ? (
+            <div className="mt-0.5 flex items-center gap-1.5">
+              {graph?.title ? (
+                <span className="max-w-[240px] truncate text-[11px] text-slate-500 dark:text-slate-400" title={graph.title}>
+                  {graph.title}
+                </span>
+              ) : null}
+              {snapshot ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-px text-[10.5px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  title={SNAPSHOT_HINT}
+                >
+                  <Archive className="size-3 shrink-0" aria-hidden />
+                  Снимок{graph?.snapshotTakenAt ? ` · ${formatDateTime(graph.snapshotTakenAt)}` : ''}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <nav className="flex items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800/80" aria-label="Views">
+      <nav className="flex items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800/80" aria-label="Представления">
         {VIEWS.map((v) => {
           const Icon = v.icon;
           const active = url.view === v.id;
@@ -78,10 +100,10 @@ export function TopBar({
         type="button"
         onClick={onSearch}
         className="flex h-9 w-full max-w-[380px] min-w-[180px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-[13px] text-slate-500 transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-slate-600"
-        aria-label="Search (Ctrl K or /)"
+        aria-label="Поиск (Ctrl K или /)"
       >
         <Search className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1 truncate">Search services, endpoints, topics, fields…</span>
+        <span className="flex-1 truncate">Сервисы, эндпоинты, топики, поля…</span>
         <span className="hidden items-center gap-0.5 sm:flex">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
@@ -96,7 +118,8 @@ export function TopBar({
               <span className="font-medium text-slate-900 dark:text-white">
                 {stats.servicesUp}/{stats.servicesConfigured}
               </span>{' '}
-              services · <span className="font-medium text-slate-900 dark:text-white">{stats.links}</span> links ·{' '}
+              {pluralWord(stats.servicesConfigured, 'сервис', 'сервиса', 'сервисов')} · <span className="font-medium text-slate-900 dark:text-white">{stats.links}</span>{' '}
+              {pluralWord(stats.links, 'связь', 'связи', 'связей')} ·{' '}
             </span>
             <button
               type="button"
@@ -106,7 +129,7 @@ export function TopBar({
                 url.issuesOpen && 'bg-slate-100 dark:bg-slate-800',
               )}
               aria-pressed={url.issuesOpen}
-              title="Show issues"
+              title="Показать проблемы"
             >
               {(['ERROR', 'WARN', 'INFO'] as const).map((s) => {
                 const count = stats.issuesBySeverity[s];
@@ -119,20 +142,20 @@ export function TopBar({
                   </span>
                 );
               })}
-              <span className="hidden text-slate-600 2xl:inline dark:text-slate-300">{issueTotal} issues</span>
+              <span className="hidden text-slate-600 2xl:inline dark:text-slate-300">{plural(issueTotal, 'проблема', 'проблемы', 'проблем')}</span>
             </button>
             <span className="hidden text-slate-400 xl:inline">·</span>
-            <span className="hidden text-slate-500 tabular-nums xl:inline dark:text-slate-400" title={graph ? `Graph built ${new Date(graph.generatedAt).toLocaleString()}` : undefined}>
-              updated {timeAgo(fetchedAt, now)}
+            <span className="hidden text-slate-500 tabular-nums xl:inline dark:text-slate-400" title={graph ? `Граф построен ${formatDateTime(graph.generatedAt)}` : undefined}>
+              обновлено {timeAgo(fetchedAt, now)}
             </span>
           </div>
         ) : (
           <Skeleton className="h-4 w-72" />
         )}
-        <IconButton label="Poll every service now" onClick={() => void refresh()} disabled={refreshing}>
+        <IconButton label={snapshot ? 'Перечитать папку снимка' : 'Опросить все сервисы сейчас'} onClick={() => void refresh()} disabled={refreshing}>
           <RefreshCw className={cx('size-4', refreshing && 'animate-spin')} />
         </IconButton>
-        <IconButton label={`Theme: ${theme.preference} (click to change)`} onClick={onTheme}>
+        <IconButton label={`Тема: ${THEME_LABEL[theme.preference]} (нажмите, чтобы сменить)`} onClick={onTheme}>
           <ThemeIcon className="size-4" />
         </IconButton>
       </div>

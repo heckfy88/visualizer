@@ -15,14 +15,14 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Issue, Link, OperationNode, Part, TypeRef } from '../../api/types';
-import { scheduleLabel, shortLocation, timeAgo } from '../../lib/format';
+import { plural, scheduleLabel, shortLocation, timeAgo } from '../../lib/format';
 import { lastSegment, type GraphIndex } from '../../lib/graphIndex';
 import type { SchemaMap } from '../../lib/schema';
 import { useNow } from '../../state/data';
 import { useSelect } from '../../state/selection';
 import { useUrlState } from '../../state/url';
 import { describeEnd } from '../table/TableView';
-import { Button, cx, IconButton, KIND_LABEL, KindBadge, SensitiveBadge, StatusBadge, TeamDot } from '../common/ui';
+import { Button, cx, IconButton, KIND_LABEL, KindBadge, PARAM_IN_LABEL, PART_LABEL, RESOLVED_BY_LABEL, SensitiveBadge, StatusBadge, TeamDot } from '../common/ui';
 import { ContractDiff, IssueList, KV, LinkRow, OpRow, RawDescriptor, RawJson, Section } from './parts';
 import { SchemaTree } from './SchemaTree';
 
@@ -42,13 +42,13 @@ function Header({ icon, kicker, title, mono, subtitle, onClose, onBack, extra }:
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
           {onBack ? (
             <button type="button" onClick={onBack} className="mr-1 inline-flex items-center gap-1 rounded px-1 py-0.5 normal-case tracking-normal text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10">
-              <ArrowLeft className="size-3.5" /> Issues
+              <ArrowLeft className="size-3.5" /> Проблемы
             </button>
           ) : null}
           {icon}
           {kicker}
         </div>
-        <IconButton label="Close details (Esc)" onClick={onClose} className="-mr-2 size-7">
+        <IconButton label="Закрыть (Esc)" onClick={onClose} className="-mr-2 size-7">
           <X className="size-4" />
         </IconButton>
       </div>
@@ -116,13 +116,13 @@ export function Drawer({ index, id, onClose, onBack }: { index: GraphIndex; id: 
     return (
       <div className="p-5">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">Not on the map</span>
-          <IconButton label="Close" onClick={onClose}>
+          <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">Нет на карте</span>
+          <IconButton label="Закрыть" onClick={onClose}>
             <X className="size-4" />
           </IconButton>
         </div>
         <p className="mt-2 text-[12.5px] text-slate-500 dark:text-slate-400">
-          <span className="font-mono break-all">{id}</span> isn't in the current graph. It may have been renamed or its service stopped reporting.
+          <span className="font-mono break-all">{id}</span> нет в текущем графе. Возможно, его переименовали или сервис перестал отвечать.
         </p>
       </div>
     );
@@ -137,34 +137,34 @@ function ServicePanel({ index, id, onClose, onBack }: PanelProps & { id: string 
   const now = useNow(10_000);
   const ops = service.operations.map((o) => index.ops.get(o)).filter((o): o is OperationNode => !!o);
   const groups: [string, OperationNode[]][] = [
-    ['UI endpoints', ops.filter((o) => o.kind === 'REST_IN' && o.audience === 'UI')],
-    ['Internal endpoints', ops.filter((o) => o.kind === 'REST_IN' && o.audience !== 'UI')],
-    ['Calls', ops.filter((o) => o.kind === 'REST_OUT')],
-    ['Publishes', ops.filter((o) => o.kind === 'KAFKA_OUT')],
-    ['Consumes', ops.filter((o) => o.kind === 'KAFKA_IN')],
-    ['Scheduled', ops.filter((o) => o.kind === 'SCHEDULED')],
+    ['Эндпоинты для UI', ops.filter((o) => o.kind === 'REST_IN' && o.audience === 'UI')],
+    ['Внутренние эндпоинты', ops.filter((o) => o.kind === 'REST_IN' && o.audience !== 'UI')],
+    ['Вызовы', ops.filter((o) => o.kind === 'REST_OUT')],
+    ['Пишет в топики', ops.filter((o) => o.kind === 'KAFKA_OUT')],
+    ['Читает топики', ops.filter((o) => o.kind === 'KAFKA_IN')],
+    ['По расписанию', ops.filter((o) => o.kind === 'SCHEDULED')],
   ];
   const issues = index.serviceIssues(service.name);
   const pct = service.coverage.total ? Math.round((service.coverage.described / service.coverage.total) * 100) : 100;
   const statusLine =
     service.status === 'UP' ? (
       <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-        <span className="size-2 rounded-full bg-emerald-500" aria-hidden /> Reporting · updated {timeAgo(service.lastSeen, now)}
+        <span className="size-2 rounded-full bg-emerald-500" aria-hidden /> Доступен · обновлено {timeAgo(service.lastSeen, now)}
       </span>
     ) : service.status === 'STALE' ? (
       <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-        <Clock className="size-3.5" aria-hidden /> Unreachable since {timeAgo(service.staleSince, now)} — showing data from {timeAgo(service.lastSeen, now)}
+        <Clock className="size-3.5" aria-hidden /> Перестал отвечать {timeAgo(service.staleSince, now)} — показаны данные, полученные {timeAgo(service.lastSeen, now)}
       </span>
     ) : (
       <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-        <span className="size-2 rounded-full border border-dashed border-slate-400" aria-hidden /> Waiting for data
+        <span className="size-2 rounded-full border border-dashed border-slate-400" aria-hidden /> Ожидание данных
       </span>
     );
   return (
     <>
       <Header
         icon={<Server className="size-3.5" />}
-        kicker={service.hub ? 'Shared service' : 'Service'}
+        kicker={service.hub ? 'Общий сервис' : 'Сервис'}
         title={service.name}
         subtitle={service.description}
         onClose={onClose}
@@ -173,7 +173,7 @@ function ServicePanel({ index, id, onClose, onBack }: PanelProps & { id: string 
           <>
             <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 dark:text-slate-300">
               <TeamDot color={index.teamColor(service.team)} />
-              {service.team ?? 'No team'}
+              {service.team ?? 'Без команды'}
             </span>
             {service.swaggerUrl ? (
               <a
@@ -182,35 +182,35 @@ function ServicePanel({ index, id, onClose, onBack }: PanelProps & { id: string 
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                Open Swagger UI <ExternalLink className="size-3" aria-hidden />
+                Открыть Swagger UI <ExternalLink className="size-3" aria-hidden />
               </a>
             ) : null}
           </>
         }
       />
-      <Section title="Status">
+      <Section title="Статус">
         <div className="text-[12.5px]">{statusLine}</div>
         {service.lastError && service.status !== 'UP' ? <div className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">{service.lastError}</div> : null}
         {service.reportedName ? (
           <div className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">
-            Reports itself as <span className="font-mono">{service.reportedName}</span>
+            Представляется как <span className="font-mono">{service.reportedName}</span>
           </div>
         ) : null}
         {service.hub ? (
           <div className="mt-1.5 text-[12px] text-slate-600 dark:text-slate-400">
-            Called by {service.callers.length} services ({service.callers.join(', ')}) and calls nothing itself, so the map can fold it into chips.
+            Его вызывают {plural(service.callers.length, 'сервис', 'сервиса', 'сервисов')} ({service.callers.join(', ')}), а сам он никого не вызывает, поэтому на карте его можно свернуть в плашки.
           </div>
         ) : null}
       </Section>
-      <Section title="Counts">
+      <Section title="Количество">
         <div className="grid grid-cols-5 gap-2 text-center">
           {(
             [
-              ['REST in', service.counts.restIn],
-              ['REST out', service.counts.restOut],
-              ['Kafka in', service.counts.kafkaIn],
-              ['Kafka out', service.counts.kafkaOut],
-              ['Jobs', service.counts.scheduled],
+              ['REST вх.', service.counts.restIn],
+              ['REST исх.', service.counts.restOut],
+              ['Kafka вх.', service.counts.kafkaIn],
+              ['Kafka исх.', service.counts.kafkaOut],
+              ['Задачи', service.counts.scheduled],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="rounded-lg bg-slate-50 py-2 dark:bg-slate-800/50">
@@ -220,23 +220,23 @@ function ServicePanel({ index, id, onClose, onBack }: PanelProps & { id: string 
           ))}
         </div>
       </Section>
-      <Section title="Description coverage" right={<span className="text-[12px] text-slate-500 tabular-nums">{service.coverage.described}/{service.coverage.total}</span>}>
+      <Section title="Покрытие описаниями" right={<span className="text-[12px] text-slate-500 tabular-nums">{service.coverage.described}/{service.coverage.total}</span>}>
         <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div className="h-full rounded-full bg-blue-500" style={{ width: `${pct}%` }} />
         </div>
         {service.coverage.undescribed.length ? (
           <div className="mt-2">
-            <div className="mb-1 text-[12px] text-slate-500 dark:text-slate-400">Without a description:</div>
+            <div className="mb-1 text-[12px] text-slate-500 dark:text-slate-400">Без описания:</div>
             {service.coverage.undescribed.map((opId) => {
               const op = index.ops.get(opId);
               return op ? <OpRow key={opId} index={index} op={op} /> : null;
             })}
           </div>
         ) : (
-          <div className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">Every operation has a description.</div>
+          <div className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">У всех операций есть описание.</div>
         )}
       </Section>
-      <Section title={`Issues (${issues.length})`}>
+      <Section title={`Проблемы (${issues.length})`}>
         <IssueList issues={issues} />
       </Section>
       {groups.map(([title, list]) =>
@@ -250,7 +250,7 @@ function ServicePanel({ index, id, onClose, onBack }: PanelProps & { id: string 
           </Section>
         ) : null,
       )}
-      <Section title="Source">
+      <Section title="Источник">
         <RawDescriptor service={service.name} />
       </Section>
     </>
@@ -266,17 +266,17 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
   const service = index.services.get(op.service);
   const traceButton = op.entry ? (
     <Button variant="primary" size="xs" onClick={() => update({ from: op.id, preset: null, step: null, sel: null, focus: null }, { view: 'process' })}>
-      <Workflow className="size-3.5" /> Trace from here
+      <Workflow className="size-3.5" /> Проследить отсюда
     </Button>
   ) : null;
   return (
     <>
       <Header
         icon={<KindBadge kind={op.kind} method={op.http?.method} />}
-        kicker={`${KIND_LABEL[op.kind]}${op.audience === 'UI' ? ' · UI-facing' : op.kind === 'REST_IN' ? ' · internal' : ''}${op.technical ? ' · technical' : ''}`}
+        kicker={`${KIND_LABEL[op.kind]}${op.audience === 'UI' ? ' · для UI' : op.kind === 'REST_IN' ? ' · внутренний' : ''}${op.technical ? ' · служебная операция' : ''}`}
         title={op.kind === 'REST_IN' ? `${op.http?.method} ${op.http?.path}` : op.kind === 'REST_OUT' ? `${op.http?.method} ${op.callPath ?? op.http?.path}` : op.label}
         mono
-        subtitle={op.description ?? <span className="italic">No description</span>}
+        subtitle={op.description ?? <span className="italic">Без описания</span>}
         onClose={onClose}
         onBack={onBack}
         extra={
@@ -289,41 +289,41 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
           </>
         }
       />
-      <Section title="Source">
+      <Section title="Источник">
         <dl>
-          {op.location || op.handler ? <KV label="Code"><span className="font-mono text-[11.5px]">{shortLocation(op.location ?? op.handler)}</span></KV> : null}
+          {op.location || op.handler ? <KV label="Код"><span className="font-mono text-[11.5px]">{shortLocation(op.location ?? op.handler)}</span></KV> : null}
           {op.client ? (
             <>
-              <KV label="Feign client">
+              <KV label="Feign-клиент">
                 <span className="font-mono text-[11.5px]">{op.client.name}</span>
                 {op.client.contextId ? <span className="text-slate-500"> (contextId {op.client.contextId})</span> : null}
               </KV>
               <KV label="URL">
-                {op.client.url ? <span className="font-mono text-[11.5px]">{op.client.url}</span> : <span className="text-slate-500">none — resolved by name (load balancer)</span>}
+                {op.client.url ? <span className="font-mono text-[11.5px]">{op.client.url}</span> : <span className="text-slate-500">нет — по имени (балансировщик нагрузки)</span>}
                 {op.client.urlSource ? <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{op.client.urlSource}</div> : null}
               </KV>
-              {op.client.path ? <KV label="Client path"><span className="font-mono text-[11.5px]">{op.client.path}</span></KV> : null}
-              {op.callUrl ? <KV label="Calls"><span className="font-mono text-[11.5px] break-all">{op.callUrl}</span></KV> : null}
+              {op.client.path ? <KV label="Путь клиента"><span className="font-mono text-[11.5px]">{op.client.path}</span></KV> : null}
+              {op.callUrl ? <KV label="Вызывает"><span className="font-mono text-[11.5px] break-all">{op.callUrl}</span></KV> : null}
             </>
           ) : null}
           {op.kafka?.topic || op.kafka?.resolvedBy ? (
             <>
-              <KV label="Topic">
+              <KV label="Топик">
                 {op.kafka.topic ? (
                   <button type="button" className="font-mono text-[11.5px] hover:underline" onClick={() => select(`topic:${op.kafka!.topic}`)}>
                     {op.kafka.topic}
                   </button>
                 ) : (
-                  <span className="font-medium text-red-700 dark:text-red-300">unresolved</span>
+                  <span className="font-medium text-red-700 dark:text-red-300">не определён</span>
                 )}
               </KV>
-              <KV label="Resolved by"><span className="font-mono text-[11.5px]">{op.kafka.resolvedBy}</span></KV>
-              {op.kafka.topicSource ? <KV label="Config"><span className="font-mono text-[11.5px]">{op.kafka.topicSource}</span></KV> : null}
+              <KV label="Как определён">{op.kafka.resolvedBy ? <span title={op.kafka.resolvedBy}>{RESOLVED_BY_LABEL[op.kafka.resolvedBy] ?? op.kafka.resolvedBy}</span> : null}</KV>
+              {op.kafka.topicSource ? <KV label="Настройка"><span className="font-mono text-[11.5px]">{op.kafka.topicSource}</span></KV> : null}
             </>
           ) : null}
           {op.kind === 'KAFKA_IN' && op.kafka ? (
             <>
-              <KV label={op.kafka.topicPattern ? 'Pattern' : 'Topics'}>
+              <KV label={op.kafka.topicPattern ? 'Шаблон' : 'Топики'}>
                 {op.kafka.topicPattern ? (
                   <span className="font-mono text-[11.5px]">{op.kafka.topicPattern}</span>
                 ) : (
@@ -334,28 +334,28 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
                   ))
                 )}
               </KV>
-              {op.kafka.groupId ? <KV label="Group"><span className="font-mono text-[11.5px]">{op.kafka.groupId}</span></KV> : null}
-              {op.kafka.topicsSource?.length ? <KV label="Config"><span className="font-mono text-[11.5px]">{op.kafka.topicsSource.join(', ')}</span></KV> : null}
+              {op.kafka.groupId ? <KV label="Группа"><span className="font-mono text-[11.5px]">{op.kafka.groupId}</span></KV> : null}
+              {op.kafka.topicsSource?.length ? <KV label="Настройка"><span className="font-mono text-[11.5px]">{op.kafka.topicsSource.join(', ')}</span></KV> : null}
             </>
           ) : null}
           {op.schedule ? (
             <>
-              <KV label="Schedule"><span className="font-mono text-[11.5px]">{scheduleLabel(op.schedule)}</span></KV>
-              {op.schedule.source ? <KV label="Config"><span className="font-mono text-[11.5px]">{op.schedule.source}</span></KV> : null}
+              <KV label="Расписание"><span className="font-mono text-[11.5px]">{scheduleLabel(op.schedule)}</span></KV>
+              {op.schedule.source ? <KV label="Настройка"><span className="font-mono text-[11.5px]">{op.schedule.source}</span></KV> : null}
             </>
           ) : null}
         </dl>
       </Section>
       {op.params?.length ? (
-        <Section title="Parameters">
+        <Section title="Параметры">
           <table className="w-full text-[12px]">
             <tbody>
               {op.params.map((p) => (
                 <tr key={`${p.in}-${p.name}`} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                   <td className="py-1 pr-2 font-mono text-slate-800 dark:text-slate-200">{p.name}</td>
-                  <td className="py-1 pr-2 text-slate-500">{p.in}</td>
+                  <td className="py-1 pr-2 text-slate-500">{PARAM_IN_LABEL[p.in] ?? p.in}</td>
                   <td className="py-1 pr-2 font-mono text-slate-500">{p.type}</td>
-                  <td className="py-1 text-right text-[11px]">{p.required ? <span className="font-semibold text-red-600 dark:text-red-400">required</span> : <span className="text-slate-400">optional</span>}</td>
+                  <td className="py-1 text-right text-[11px]">{p.required ? <span className="font-semibold text-red-600 dark:text-red-400">обязательный</span> : <span className="text-slate-400">необязательный</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -363,14 +363,14 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
         </Section>
       ) : null}
       {op.request || op.response || op.payload ? (
-        <Section title="Schemas">
-          {op.request ? <TypeBlock title="Request body" typeRef={op.request} schemas={schemas} sensitive={sensitiveFor(links, 'REQUEST')} /> : null}
-          {op.response ? <TypeBlock title="Response" typeRef={op.response} schemas={schemas} sensitive={sensitiveFor(links, 'RESPONSE')} /> : null}
-          {op.payload ? <TypeBlock title="Message" typeRef={op.payload} schemas={schemas} sensitive={sensitiveFor(links, 'PAYLOAD')} /> : null}
+        <Section title="Схемы">
+          {op.request ? <TypeBlock title="Тело запроса" typeRef={op.request} schemas={schemas} sensitive={sensitiveFor(links, 'REQUEST')} /> : null}
+          {op.response ? <TypeBlock title="Ответ" typeRef={op.response} schemas={schemas} sensitive={sensitiveFor(links, 'RESPONSE')} /> : null}
+          {op.payload ? <TypeBlock title="Сообщение" typeRef={op.payload} schemas={schemas} sensitive={sensitiveFor(links, 'PAYLOAD')} /> : null}
         </Section>
       ) : null}
       {op.entry ? (
-        <Section title={`Triggers (${op.triggers?.length ?? 0})`} right={op.triggersComplete === false ? <span className="text-[11px] text-amber-700 dark:text-amber-300">incomplete</span> : undefined}>
+        <Section title={`Запускает (${op.triggers?.length ?? 0})`} right={op.triggersComplete === false ? <span className="text-[11px] text-amber-700 dark:text-amber-300">неполный список</span> : undefined}>
           {op.triggers?.length ? (
             <div className="-mx-2">
               {op.triggers.map((t) => {
@@ -380,12 +380,12 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
             </div>
           ) : (
             <div className="text-[12px] text-slate-500 dark:text-slate-400">
-              {op.triggers ? 'Calls and sends nothing further.' : 'No trigger information: a trace follows every outgoing call of the service.'}
+              {op.triggers ? 'Дальше ничего не вызывает и не отправляет.' : 'Нет данных о вызовах: трассировка пойдёт по всем исходящим вызовам сервиса.'}
             </div>
           )}
         </Section>
       ) : null}
-      <Section title={`Links (${links.length})`}>
+      <Section title={`Связи (${links.length})`}>
         {links.length ? (
           <div className="-mx-2">
             {links.map((l) => (
@@ -393,15 +393,15 @@ function OperationPanel({ index, op, onClose, onBack }: PanelProps & { op: Opera
             ))}
           </div>
         ) : (
-          <div className="text-[12px] text-slate-500 dark:text-slate-400">{op.kind === 'REST_IN' ? 'Nobody in the map calls this endpoint.' : 'Not connected to anything in the map.'}</div>
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">{op.kind === 'REST_IN' ? 'Никто на карте не вызывает этот эндпоинт.' : 'Ни с чем на карте не связано.'}</div>
         )}
       </Section>
       {issues.length ? (
-        <Section title={`Issues (${issues.length})`}>
+        <Section title={`Проблемы (${issues.length})`}>
           <IssueList issues={issues} />
         </Section>
       ) : null}
-      <Section title="Raw">
+      <Section title="Исходные данные">
         <RawJson value={op} />
       </Section>
     </>
@@ -439,7 +439,7 @@ function LinkPanel({ index, link, onClose, onBack }: PanelProps & { link: Link }
     <>
       <Header
         icon={link.type === 'REST' ? <ArrowRight className="size-3.5" /> : <Radio className="size-3.5" />}
-        kicker={link.type === 'REST' ? 'REST call' : 'Kafka message'}
+        kicker={link.type === 'REST' ? 'REST-вызов' : 'Сообщение Kafka'}
         title={link.label}
         mono
         subtitle={link.description}
@@ -448,83 +448,83 @@ function LinkPanel({ index, link, onClose, onBack }: PanelProps & { link: Link }
         extra={
           <>
             <StatusBadge status={link.status} />
-            <span className="text-[12px] text-slate-500 dark:text-slate-400">{link.audience === 'EXTERNAL' ? 'External' : 'Internal'}</span>
-            {link.technical ? <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-500 dark:bg-slate-800">technical</span> : null}
-            {sensitiveNames.length ? <SensitiveBadge label={`${sensitiveNames.length} sensitive field${sensitiveNames.length > 1 ? 's' : ''}`} /> : null}
+            <span className="text-[12px] text-slate-500 dark:text-slate-400">{link.audience === 'EXTERNAL' ? 'Внешняя связь' : 'Внутренняя связь'}</span>
+            {link.technical ? <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-500 dark:bg-slate-800">служебная</span> : null}
+            {sensitiveNames.length ? <SensitiveBadge label={plural(sensitiveNames.length, 'чувствительное поле', 'чувствительных поля', 'чувствительных полей')} /> : null}
           </>
         }
       />
       <div className="flex items-stretch gap-2 px-5 pb-4">
-        <EndCard index={index} id={link.from} role={link.type === 'KAFKA' && !link.writer ? 'Topic' : 'From'} />
+        <EndCard index={index} id={link.from} role={link.type === 'KAFKA' && !link.writer ? 'Топик' : 'Откуда'} />
         <div className="flex items-center text-slate-400"><ArrowRight className="size-4" /></div>
-        <EndCard index={index} id={link.to} role="To" />
+        <EndCard index={index} id={link.to} role="Куда" />
       </div>
       {link.contract.status === 'MISMATCH' ? (
-        <Section title="Contract findings">
+        <Section title="Расхождения контракта">
           <ContractDiff findings={link.contract.findings} />
         </Section>
       ) : (
-        <Section title="Contract">
+        <Section title="Контракт">
           <div className="text-[12.5px] text-slate-600 dark:text-slate-400">
             {link.contract.status === 'OK'
-              ? 'Both sides agree: every field the reader expects is sent with the same type.'
+              ? 'Стороны согласованы: все поля, которые ждёт получатель, передаются с тем же типом.'
               : link.contract.status === 'UNKNOWN'
-                ? 'One side has no structure (String, Map or Object), so the contract can’t be checked.'
+                ? 'У одной из сторон нет структуры (String, Map или Object), поэтому контракт не проверить.'
                 : link.to.startsWith('svc:')
-                  ? 'The target service hasn’t reported yet, so the contract can’t be checked.'
-                  : 'Not checked: there is no reader on the other side.'}
+                  ? 'Целевой сервис ещё не прислал данные, поэтому контракт не проверить.'
+                  : 'Не проверялся: на другой стороне нет получателя.'}
           </div>
         </Section>
       )}
       {sensitiveNames.length ? (
-        <Section title="Sensitive data carried">
+        <Section title="Передаваемые чувствительные данные">
           <div className="flex flex-wrap gap-1.5">
             {link.sensitive.map((f) => (
               <span key={`${f.part}-${f.path}`} className="inline-flex items-center gap-1 rounded bg-violet-50 px-1.5 py-0.5 font-mono text-[11px] text-violet-700 ring-1 ring-violet-200 ring-inset dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/30">
                 <ShieldAlert className="size-3" aria-hidden />
                 {f.path}
-                <span className="font-sans text-[10px] opacity-70">{f.part.toLowerCase()}</span>
+                <span className="font-sans text-[10px] opacity-70">{PART_LABEL[f.part]}</span>
               </span>
             ))}
           </div>
         </Section>
       ) : null}
-      <Section title="Schemas">
+      <Section title="Схемы">
         {link.type === 'REST' ? (
           <>
             {writer?.request || reader?.request ? (
               <>
-                <TypeBlock title="Request · sent" service={writer?.service} typeRef={writer?.request} schemas={schemasOf(writer?.service)} sensitive={sens('REQUEST')} highlight={field} empty="No body" />
-                {reader ? <TypeBlock title="Request · expected" service={reader.service} typeRef={reader.request} schemas={schemasOf(reader.service)} highlight={field} empty="No body" /> : null}
+                <TypeBlock title="Запрос · отправляется" service={writer?.service} typeRef={writer?.request} schemas={schemasOf(writer?.service)} sensitive={sens('REQUEST')} highlight={field} empty="Без тела" />
+                {reader ? <TypeBlock title="Запрос · ожидается" service={reader.service} typeRef={reader.request} schemas={schemasOf(reader.service)} highlight={field} empty="Без тела" /> : null}
               </>
             ) : null}
-            {reader?.response ? <TypeBlock title="Response · sent" service={reader.service} typeRef={reader.response} schemas={schemasOf(reader.service)} sensitive={sens('RESPONSE')} highlight={field} /> : null}
-            {writer?.response ? <TypeBlock title={reader ? 'Response · expected' : 'Response · expected by caller'} service={writer.service} typeRef={writer.response} schemas={schemasOf(writer.service)} sensitive={reader ? undefined : sens('RESPONSE')} highlight={field} /> : null}
-            {!writer?.request && !reader?.request && !reader?.response && !writer?.response ? <div className="text-[12px] text-slate-500">No bodies.</div> : null}
+            {reader?.response ? <TypeBlock title="Ответ · отправляется" service={reader.service} typeRef={reader.response} schemas={schemasOf(reader.service)} sensitive={sens('RESPONSE')} highlight={field} /> : null}
+            {writer?.response ? <TypeBlock title={reader ? 'Ответ · ожидается' : 'Ответ · ожидает вызывающий'} service={writer.service} typeRef={writer.response} schemas={schemasOf(writer.service)} sensitive={reader ? undefined : sens('RESPONSE')} highlight={field} /> : null}
+            {!writer?.request && !reader?.request && !reader?.response && !writer?.response ? <div className="text-[12px] text-slate-500">Без тела запроса и ответа.</div> : null}
           </>
         ) : (
           <>
-            {writer ? <TypeBlock title="Message · sent" service={writer.service} typeRef={writer.payload} schemas={schemasOf(writer.service)} sensitive={sens('PAYLOAD')} highlight={field} /> : null}
-            {reader ? <TypeBlock title="Message · expected" service={reader.service} typeRef={reader.payload} schemas={schemasOf(reader.service)} sensitive={writer ? undefined : sens('PAYLOAD')} highlight={field} /> : null}
+            {writer ? <TypeBlock title="Сообщение · отправляется" service={writer.service} typeRef={writer.payload} schemas={schemasOf(writer.service)} sensitive={sens('PAYLOAD')} highlight={field} /> : null}
+            {reader ? <TypeBlock title="Сообщение · ожидается" service={reader.service} typeRef={reader.payload} schemas={schemasOf(reader.service)} sensitive={writer ? undefined : sens('PAYLOAD')} highlight={field} /> : null}
           </>
         )}
       </Section>
-      <Section title="Source">
+      <Section title="Источник">
         <dl>
-          {writer ? <KV label="Writer"><span className="font-mono text-[11.5px]">{shortLocation(writer.location ?? writer.handler)}</span></KV> : null}
-          {writer?.client?.urlSource ? <KV label="URL config"><span className="font-mono text-[11.5px]">{writer.client.urlSource}</span></KV> : null}
-          {writer?.kafka?.topicSource ? <KV label="Topic config"><span className="font-mono text-[11.5px]">{writer.kafka.topicSource}</span></KV> : null}
-          {reader ? <KV label="Reader"><span className="font-mono text-[11.5px]">{shortLocation(reader.location ?? reader.handler)}</span></KV> : null}
-          {reader?.kafka?.groupId ? <KV label="Group"><span className="font-mono text-[11.5px]">{reader.kafka.groupId}</span></KV> : null}
+          {writer ? <KV label="Отправитель"><span className="font-mono text-[11.5px]">{shortLocation(writer.location ?? writer.handler)}</span></KV> : null}
+          {writer?.client?.urlSource ? <KV label="Настройка URL"><span className="font-mono text-[11.5px]">{writer.client.urlSource}</span></KV> : null}
+          {writer?.kafka?.topicSource ? <KV label="Настройка топика"><span className="font-mono text-[11.5px]">{writer.kafka.topicSource}</span></KV> : null}
+          {reader ? <KV label="Получатель"><span className="font-mono text-[11.5px]">{shortLocation(reader.location ?? reader.handler)}</span></KV> : null}
+          {reader?.kafka?.groupId ? <KV label="Группа"><span className="font-mono text-[11.5px]">{reader.kafka.groupId}</span></KV> : null}
         </dl>
       </Section>
       {issues.length ? (
-        <Section title={`Issues (${issues.length})`}>
+        <Section title={`Проблемы (${issues.length})`}>
           <IssueList issues={issues} />
         </Section>
       ) : null}
       {siblings.length ? (
-        <Section title={`Other ${link.type === 'REST' ? 'calls' : 'messages'} between these services`}>
+        <Section title={`Другие ${link.type === 'REST' ? 'вызовы' : 'сообщения'} между этими сервисами`}>
           <div className="-mx-2">
             {siblings.map((l) => (
               <LinkRow key={l.id} index={index} link={l} />
@@ -532,7 +532,7 @@ function LinkPanel({ index, link, onClose, onBack }: PanelProps & { link: Link }
           </div>
         </Section>
       ) : null}
-      <Section title="Raw">
+      <Section title="Исходные данные">
         <RawJson value={link} />
       </Section>
     </>
@@ -550,67 +550,70 @@ function TopicPanel({ index, id, onClose, onBack }: PanelProps & { id: string })
     <>
       <Header
         icon={<Radio className="size-3.5" />}
-        kicker="Kafka topic"
+        kicker="Топик Kafka"
         title={topic.name}
         mono
-        subtitle={`${producers.length} producer${producers.length === 1 ? '' : 's'} · ${consumers.length} consumer${consumers.length === 1 ? '' : 's'}`}
+        subtitle={`пишут: ${producers.length} · читают: ${consumers.length}`}
         onClose={onClose}
         onBack={onBack}
         extra={
           <Button size="xs" onClick={() => update({ from: id, preset: null, step: null, sel: null, focus: null }, { view: 'process' })}>
-            <Workflow className="size-3.5" /> Trace from this topic
+            <Workflow className="size-3.5" /> Проследить от этого топика
           </Button>
         }
       />
-      <Section title="Producers">
+      <Section title="Кто пишет">
         {producers.length ? (
           <div className="space-y-2">
             {producers.map((op) => (
               <div key={op.id} className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
                 <OpRow index={index} op={op} showService />
                 <div className="px-2 pb-1 text-[11.5px] text-slate-500 dark:text-slate-400">
-                  topic resolved by <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka?.resolvedBy}</span>
-                  {op.kafka?.topicSource ? <> from <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka.topicSource}</span></> : null}
+                  источник топика:{' '}
+                  <span className="text-slate-700 dark:text-slate-300" title={op.kafka?.resolvedBy}>
+                    {op.kafka?.resolvedBy ? RESOLVED_BY_LABEL[op.kafka.resolvedBy] ?? op.kafka.resolvedBy : '—'}
+                  </span>
+                  {op.kafka?.topicSource ? <> · <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka.topicSource}</span></> : null}
                   {op.location ? <div className="font-mono text-[11px]">{shortLocation(op.location)}</div> : null}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-[12.5px] text-amber-700 dark:text-amber-300">No known service produces this topic.</div>
+          <div className="text-[12.5px] text-amber-700 dark:text-amber-300">Ни один известный сервис не пишет в этот топик.</div>
         )}
       </Section>
-      <Section title="Consumers">
+      <Section title="Кто читает">
         {consumers.length ? (
           <div className="space-y-2">
             {consumers.map((op) => (
               <div key={op.id} className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
                 <OpRow index={index} op={op} showService />
                 <div className="px-2 pb-1 text-[11.5px] text-slate-500 dark:text-slate-400">
-                  group <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka?.groupId ?? '—'}</span>
-                  {op.kafka?.topicPattern ? <> · via pattern <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka.topicPattern}</span></> : null}
+                  группа <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka?.groupId ?? '—'}</span>
+                  {op.kafka?.topicPattern ? <> · по шаблону <span className="font-mono text-slate-700 dark:text-slate-300">{op.kafka.topicPattern}</span></> : null}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-[12.5px] text-slate-500 dark:text-slate-400">Nobody in the map consumes this topic.</div>
+          <div className="text-[12.5px] text-slate-500 dark:text-slate-400">Никто на карте не читает этот топик.</div>
         )}
       </Section>
-      <Section title="Payload">
+      <Section title="Сообщение">
         {producers.map((op) => (
-          <TypeBlock key={op.id} title="Sent" service={op.service} typeRef={op.payload} schemas={index.graph.schemas[op.service] ?? {}} sensitive={sensitiveFor(links.filter((l) => l.writer === op.id), 'PAYLOAD')} />
+          <TypeBlock key={op.id} title="Отправляется" service={op.service} typeRef={op.payload} schemas={index.graph.schemas[op.service] ?? {}} sensitive={sensitiveFor(links.filter((l) => l.writer === op.id), 'PAYLOAD')} />
         ))}
         {!producers.length
-          ? consumers.map((op) => <TypeBlock key={op.id} title="Expected" service={op.service} typeRef={op.payload} schemas={index.graph.schemas[op.service] ?? {}} />)
+          ? consumers.map((op) => <TypeBlock key={op.id} title="Ожидается" service={op.service} typeRef={op.payload} schemas={index.graph.schemas[op.service] ?? {}} />)
           : null}
       </Section>
       {issues.length ? (
-        <Section title={`Issues (${issues.length})`}>
+        <Section title={`Проблемы (${issues.length})`}>
           <IssueList issues={issues} />
         </Section>
       ) : null}
-      <Section title="Raw">
+      <Section title="Исходные данные">
         <RawJson value={topic} />
       </Section>
     </>
@@ -624,9 +627,9 @@ function ExternalPanel({ index, id, onClose, onBack }: PanelProps & { id: string
   const sensitive = [...new Set(links.flatMap((l) => l.sensitive.map((f) => lastSegment(f.path))))];
   return (
     <>
-      <Header icon={<Globe className="size-3.5" />} kicker="External system" title={external.name} subtitle={external.url ?? external.host} onClose={onClose} onBack={onBack}
-        extra={sensitive.length ? <SensitiveBadge label={`receives ${sensitive.join(', ')}`} /> : undefined} />
-      <Section title={`Calls (${links.length})`}>
+      <Header icon={<Globe className="size-3.5" />} kicker="Внешняя система" title={external.name} subtitle={external.url ?? external.host} onClose={onClose} onBack={onBack}
+        extra={sensitive.length ? <SensitiveBadge label={`получает ${sensitive.join(', ')}`} /> : undefined} />
+      <Section title={`Вызовы (${links.length})`}>
         <div className="-mx-2">
           {links.map((l) => (
             <LinkRow key={l.id} index={index} link={l} />
@@ -634,11 +637,11 @@ function ExternalPanel({ index, id, onClose, onBack }: PanelProps & { id: string
         </div>
       </Section>
       {issues.length ? (
-        <Section title={`Issues (${issues.length})`}>
+        <Section title={`Проблемы (${issues.length})`}>
           <IssueList issues={issues} />
         </Section>
       ) : null}
-      <Section title="Raw">
+      <Section title="Исходные данные">
         <RawJson value={external} />
       </Section>
     </>
@@ -649,11 +652,11 @@ function GhostPanel({ index, id, onClose, onBack }: PanelProps & { id: string })
   const ghost = index.ghosts.get(id)!;
   const links = ghost.links.map((l) => index.links.get(l)).filter((l): l is Link => !!l);
   const issues = [...new Set([...ghost.issues, ...links.flatMap((l) => l.issues)])].map((i) => index.issues.get(i)).filter((i): i is Issue => !!i);
-  const kicker = ghost.type === 'MISSING_ENDPOINT' ? 'Missing endpoint' : ghost.type === 'UNRESOLVED_TOPIC' ? 'Unresolved topic' : 'Unresolved URL';
+  const kicker = ghost.type === 'MISSING_ENDPOINT' ? 'Нет такого эндпоинта' : ghost.type === 'UNRESOLVED_TOPIC' ? 'Топик не определён' : 'URL не определён';
   return (
     <>
       <Header icon={<X className="size-3.5 text-red-500" />} kicker={kicker} title={ghost.label} mono subtitle={ghost.detail} onClose={onClose} onBack={onBack} />
-      <Section title="Called from">
+      <Section title="Откуда вызывается">
         <div className="-mx-2">
           {ghost.callers.map((c) => {
             const op = index.ops.get(c);
@@ -662,7 +665,7 @@ function GhostPanel({ index, id, onClose, onBack }: PanelProps & { id: string })
         </div>
       </Section>
       {issues.length ? (
-        <Section title={`Issues (${issues.length})`}>
+        <Section title={`Проблемы (${issues.length})`}>
           <IssueList issues={issues} />
         </Section>
       ) : null}
@@ -674,8 +677,8 @@ function ChannelsPanel({ index, onClose, onBack }: PanelProps) {
   const ops = index.graph.channels.endpoints.map((e) => index.ops.get(e)).filter((o): o is OperationNode => !!o);
   return (
     <>
-      <Header icon={<MonitorSmartphone className="size-3.5" />} kicker="Channels" title={index.graph.channels.name} subtitle="Every endpoint matching ui-path-patterns is called from the web and mobile apps." onClose={onClose} onBack={onBack} />
-      <Section title={`UI endpoints (${ops.length})`}>
+      <Header icon={<MonitorSmartphone className="size-3.5" />} kicker="Каналы" title={index.graph.channels.name} subtitle="Все эндпоинты, подходящие под ui-path-patterns, вызываются из веб- и мобильного приложения." onClose={onClose} onBack={onBack} />
+      <Section title={`Эндпоинты для UI (${ops.length})`}>
         <div className="-mx-2">
           {ops.map((op) => (
             <OpRow key={op.id} index={index} op={op} showService />
@@ -695,11 +698,11 @@ function SchemaPanel({ index, id, onClose, onBack }: PanelProps & { id: string }
   );
   return (
     <>
-      <Header icon={<Braces className="size-3.5" />} kicker={`Schema · ${service}`} title={name} mono onClose={onClose} onBack={onBack} />
-      <Section title="Fields">
+      <Header icon={<Braces className="size-3.5" />} kicker={`Схема · ${service}`} title={name} mono onClose={onClose} onBack={onBack} />
+      <Section title="Поля">
         <SchemaTree schemas={schemas} schema={{ $ref: `#/components/schemas/${name}` }} />
       </Section>
-      <Section title={`Used by (${users.length})`}>
+      <Section title={`Где используется (${users.length})`}>
         <div className="-mx-2">
           {users.map((op) => (
             <OpRow key={op.id} index={index} op={op} />
@@ -718,10 +721,10 @@ function FieldPanel({ index, name, onClose, onBack }: PanelProps & { name: strin
     <>
       <Header
         icon={<Fingerprint className="size-3.5" />}
-        kicker="Field"
+        kicker="Поле"
         title={name}
         mono
-        subtitle={`Carried by ${links.length} link${links.length === 1 ? '' : 's'}`}
+        subtitle={`Передаётся по ${plural(links.length, 'связи', 'связям', 'связям')}`}
         onClose={onClose}
         onBack={onBack}
         extra={
@@ -729,13 +732,13 @@ function FieldPanel({ index, name, onClose, onBack }: PanelProps & { name: strin
             {sensitive ? <SensitiveBadge /> : null}
             {field !== name ? (
               <Button size="xs" onClick={() => update({ field: name })}>
-                Show lineage on the map
+                Показать путь данных на карте
               </Button>
             ) : null}
           </>
         }
       />
-      <Section title="Where it travels">
+      <Section title="Где передаётся">
         <div className="-mx-2">
           {links.map((l) => (
             <div key={l.id}>
@@ -745,7 +748,7 @@ function FieldPanel({ index, name, onClose, onBack }: PanelProps & { name: strin
                   .filter((f) => lastSegment(f.path) === name)
                   .map((f) => (
                     <span key={`${f.part}-${f.path}`} className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
-                      {f.part.toLowerCase()}: {f.path}
+                      {PART_LABEL[f.part]}: {f.path}
                     </span>
                   ))}
               </div>

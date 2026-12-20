@@ -68,3 +68,20 @@ Choices made where the spec left room. Newest last.
     systems keep the REST colour; the grey globe node marks them as external. Each type keeps its dash pattern
     (solid, dashed, dotted) and each status its icon and words, so colour is never the only signal. Field lineage
     and selection show as a halo around the line instead of recolouring it.
+27. **Russian everywhere a person reads** (at the user's request): the UI, every server-generated text (issue
+    messages and hints, contract findings, operation labels such as «из …» / «в …» / «раз в 5 мин»,
+    preset reasons, service errors), the starter's warnings and the CLI output. Translated in place, no i18n
+    layer or language switch. Codes, API enum values and identifiers stay English, and so do these build logs
+    and code comments. The bytecode core keeps its English reason keys; the starter maps them to Russian.
+    The demo services' own descriptions are demo data and stay English.
+28. **Showing the map on real services without Docker** (at the user's request): the server jar gained an
+    `export` command (fetches every configured or listed service's descriptor once, writes `<service>.json` to a
+    folder, exit code 1 if any failed) and an offline mode (`--snapshot=<folder>` /
+    `integration-map.snapshot-dir`) that reads that folder instead of polling: config services are matched by
+    file name, then by the name the service reports; files of services not in the config are added; refresh
+    re-reads the folder; `GraphResponse.mode` is `SNAPSHOT` and the UI shows a badge. The folder format is the
+    same as the live server's `data/descriptors`, and plain `curl` output works too. Short options
+    (`--config`, `--snapshot`, `--port`) map to Spring properties; the export reads the config through Spring
+    Boot, so `${ENV}` placeholders work. Services may set request `headers` (secured actuators).
+    `scripts/build-local.sh` builds `dist/integration-map-server.jar` with the UI and installs the starter into
+    `~/.m2`; `docs/real-services.md` is the step-by-step guide.

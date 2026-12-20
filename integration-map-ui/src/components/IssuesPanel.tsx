@@ -4,10 +4,10 @@ import type { Issue, Severity } from '../api/types';
 import { shortLocation } from '../lib/format';
 import type { GraphIndex } from '../lib/graphIndex';
 import { useSelect } from '../state/selection';
-import { cx, IconButton, SEVERITY_META, SeverityIcon } from './common/ui';
+import { cx, IconButton, issueLabel, SEVERITY_META, SeverityIcon } from './common/ui';
 
 const ORDER: Severity[] = ['ERROR', 'WARN', 'INFO'];
-const GROUP_TITLE: Record<Severity, string> = { ERROR: 'Errors', WARN: 'Warnings', INFO: 'Info' };
+const GROUP_TITLE: Record<Severity, string> = { ERROR: 'Ошибки', WARN: 'Предупреждения', INFO: 'Инфо' };
 
 export function IssuesPanel({ index, onClose }: { index: GraphIndex; onClose: () => void }) {
   const select = useSelect();
@@ -23,14 +23,14 @@ export function IssuesPanel({ index, onClose }: { index: GraphIndex; onClose: ()
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">Issues</h2>
-          <p className="text-[12px] text-slate-500 dark:text-slate-400">Found in the code of every service. Click one to see it on the map.</p>
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">Проблемы</h2>
+          <p className="text-[12px] text-slate-500 dark:text-slate-400">Найдены в коде сервисов. Нажмите на проблему, чтобы увидеть её на карте.</p>
         </div>
-        <IconButton label="Close issues" onClick={onClose} className="-mr-2 size-7">
+        <IconButton label="Закрыть список проблем" onClick={onClose} className="-mr-2 size-7">
           <X className="size-4" />
         </IconButton>
       </div>
-      <div className="flex gap-1.5 px-5 pb-3" role="group" aria-label="Filter by severity">
+      <div className="flex gap-1.5 px-5 pb-3" role="group" aria-label="Фильтр по важности">
         <button
           type="button"
           onClick={() => setOnly(null)}
@@ -42,7 +42,7 @@ export function IssuesPanel({ index, onClose }: { index: GraphIndex; onClose: ()
           )}
           aria-pressed={only === null}
         >
-          All {total}
+          Все {total}
         </button>
         {ORDER.map((s) => {
           const meta = SEVERITY_META[s];
@@ -68,8 +68,8 @@ export function IssuesPanel({ index, onClose }: { index: GraphIndex; onClose: ()
         {total === 0 ? (
           <div className="flex flex-col items-center px-6 py-10 text-center">
             <CircleCheck className="size-8 text-slate-400" />
-            <div className="mt-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">No issues</div>
-            <div className="text-[12px] text-slate-500">Every link matches and every topic has both ends.</div>
+            <div className="mt-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">Проблем нет</div>
+            <div className="text-[12px] text-slate-500">Все связи сходятся, у каждого топика есть и кто пишет, и кто читает.</div>
           </div>
         ) : (
           ORDER.filter((s) => !only || only === s).map((severity) => {
@@ -90,12 +90,12 @@ export function IssuesPanel({ index, onClose }: { index: GraphIndex; onClose: ()
                         onClick={() => issue.subjects[0] && select(issue.subjects[0])}
                         className="w-full rounded-md px-2 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10.5px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{issue.code.replace(/_/g, ' ')}</span>
+                        <div className="flex items-start gap-2">
+                          <span className="min-w-0 text-[10.5px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400" title={issue.code}>{issueLabel(issue.code)}</span>
                           {issue.source === 'LIBRARY' ? (
-                            <span className="rounded bg-slate-100 px-1 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">from code scan</span>
+                            <span className="rounded bg-slate-100 px-1 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">из сканирования кода</span>
                           ) : null}
-                          {issue.service ? <span className="ml-auto truncate text-[11px] text-slate-500 dark:text-slate-400">{issue.service}</span> : null}
+                          {issue.service ? <span className="ml-auto max-w-[45%] shrink-0 truncate text-[11px] text-slate-500 dark:text-slate-400">{issue.service}</span> : null}
                         </div>
                         <div className="mt-0.5 text-[12.5px] leading-snug text-slate-800 dark:text-slate-200">{issue.message}</div>
                         {issue.location ? <div className="mt-0.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">{shortLocation(issue.location)}</div> : null}

@@ -65,12 +65,12 @@ export function narrate(trace: TraceResponse, index: GraphIndex, step: number, f
       if (link.type === 'KAFKA') {
         const notes: Note[] = [];
         if (target.type === 'GHOST') {
-          item.publishes.push({ topic: 'a topic built at runtime', target: link.to, notes: [{ text: 'unresolved', tone: 'error' }] });
+          item.publishes.push({ topic: 'топик, вычисляемый во время работы', target: link.to, notes: [{ text: 'не определён', tone: 'error' }] });
           continue;
         }
         const topic = index.topics.get(target.id);
-        if (topic && topic.consumers.length === 0) notes.push({ text: 'nobody consumes it', tone: 'muted' });
-        if (link.possible) notes.push({ text: 'possibly', tone: 'muted' });
+        if (topic && topic.consumers.length === 0) notes.push({ text: 'его никто не читает', tone: 'muted' });
+        if (link.possible) notes.push({ text: 'возможно', tone: 'muted' });
         if (!item.publishes.some((p) => p.target === link.to)) item.publishes.push({ topic: topic?.name ?? target.id.replace(/^topic:/, ''), target: link.to, notes });
         continue;
       }
@@ -80,15 +80,15 @@ export function narrate(trace: TraceResponse, index: GraphIndex, step: number, f
       const add = (note: Note) => {
         if (!call.notes.some((n) => n.text === note.text)) call.notes.push(note);
       };
-      if (target.type === 'EXTERNAL') add({ text: 'external', tone: 'muted' });
-      if (target.type === 'GHOST') add({ text: '✗ endpoint not found', tone: 'error' });
-      if (graphLink?.status === 'MISMATCH') add({ text: '⚠ contract mismatch', tone: 'warn' });
+      if (target.type === 'EXTERNAL') add({ text: 'внешняя система', tone: 'muted' });
+      if (target.type === 'GHOST') add({ text: '✗ эндпоинт не найден', tone: 'error' });
+      if (graphLink?.status === 'MISMATCH') add({ text: '⚠ расхождение контракта', tone: 'warn' });
       if (graphLink && graphLink.sensitive.length) {
         const fields = [...new Set(graphLink.sensitive.map((f) => lastSegment(f.path)))];
-        add({ text: `carries ${fields.join(', ')}`, tone: target.type === 'EXTERNAL' ? 'sensitive' : 'muted' });
+        add({ text: `передаёт ${fields.join(', ')}`, tone: target.type === 'EXTERNAL' ? 'sensitive' : 'muted' });
       }
-      if (link.possible) add({ text: 'possibly', tone: 'muted' });
-      if (link.loop) add({ text: '↺ loop', tone: 'muted' });
+      if (link.possible) add({ text: 'возможно', tone: 'muted' });
+      if (link.loop) add({ text: '↺ цикл', tone: 'muted' });
       calls.set(name, call);
     }
     item.calls = [...calls.values()];
@@ -101,7 +101,7 @@ function targetName(node: TraceNode, index: GraphIndex): string {
   if (node.type === 'EXTERNAL') return index.externals.get(node.id)?.name ?? node.id.replace(/^ext:(name:)?/, '');
   if (node.type === 'GHOST') {
     const ghost = index.ghosts.get(node.id);
-    return ghost?.service ? shortServiceName(ghost.service) : 'an unknown endpoint';
+    return ghost?.service ? shortServiceName(ghost.service) : 'неизвестный эндпоинт';
   }
   return node.service ? shortServiceName(node.service) : node.id;
 }
@@ -109,12 +109,12 @@ function targetName(node: TraceNode, index: GraphIndex): string {
 function cause(links: TraceLink[], nodes: Map<string, TraceNode>, index: GraphIndex): string | undefined {
   const first = links[0];
   if (!first) return undefined;
-  if (first.type === 'CHANNEL') return 'Called from the web and mobile apps.';
-  if (first.type === 'SCHEDULE') return `Runs on schedule (${first.label}) and picks up what the previous step saved.`;
+  if (first.type === 'CHANNEL') return 'Вызывается из веб- и мобильного приложения.';
+  if (first.type === 'SCHEDULE') return `Запускается по расписанию (${first.label}) и забирает то, что сохранил предыдущий шаг.`;
   if (first.type === 'KAFKA') return undefined; // the label already says "on <topic>"
   const from = nodes.get(first.from);
   const op = from?.operation ? index.ops.get(from.operation) : undefined;
   const callers = [...new Set(links.map((l) => nodes.get(l.from)?.service).filter((s): s is string => !!s))];
-  if (!callers.length && op) return `Called by ${shortServiceName(op.service)}.`;
-  return callers.length ? `Called by ${callers.map(shortServiceName).join(', ')}.` : undefined;
+  if (!callers.length && op) return `Вызывается из ${shortServiceName(op.service)}.`;
+  return callers.length ? `Вызывается из ${callers.map(shortServiceName).join(', ')}.` : undefined;
 }

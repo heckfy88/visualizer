@@ -3,6 +3,7 @@ package com.demo.integrationmap.server;
 import com.demo.integrationmap.server.api.TraceResponse;
 import com.demo.integrationmap.server.collect.ServiceState;
 import com.demo.integrationmap.server.config.MapProperties;
+import com.demo.integrationmap.server.graph.DataSource;
 import com.demo.integrationmap.server.graph.GraphBuilder;
 import com.demo.integrationmap.server.graph.MapGraph;
 import com.demo.integrationmap.server.trace.TraceEngine;
@@ -25,14 +26,15 @@ public class GraphService {
 
     public GraphService(MapProperties properties) {
         this.properties = properties;
-        this.current.set(GraphBuilder.build(properties, List.of(), Instant.now()));
+        this.current.set(GraphBuilder.build(properties, List.of(), Instant.now(),
+                properties.snapshotMode() ? DataSource.snapshot(null) : DataSource.LIVE));
     }
 
-    public void rebuild(List<ServiceState> states) {
+    public void rebuild(List<ServiceState> states, DataSource source) {
         try {
-            current.set(GraphBuilder.build(properties, states, Instant.now()));
+            current.set(GraphBuilder.build(properties, states, Instant.now(), source));
         } catch (RuntimeException e) {
-            log.error("Building the graph failed; keeping the previous one", e);
+            log.error("Не удалось построить граф, оставляю предыдущий", e);
         }
     }
 

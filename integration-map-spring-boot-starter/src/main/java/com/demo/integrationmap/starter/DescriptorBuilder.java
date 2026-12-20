@@ -72,7 +72,7 @@ public class DescriptorBuilder {
                 collector.collect(context);
             } catch (Throwable e) {
                 context.warn(WarningCode.SCAN_FAILED, null, null,
-                        collector.name() + " collector failed: " + e + ". The map of this service is incomplete.");
+                        "сборщик " + collector.name() + " упал: " + e + ". Карта этого сервиса неполная.");
             }
         }
 
@@ -80,18 +80,18 @@ public class DescriptorBuilder {
         try {
             scan = BytecodeScan.create(context);
             for (String failure : scan.failures()) {
-                context.warn(WarningCode.SCAN_FAILED, null, null, "Bytecode analysis: " + failure);
+                context.warn(WarningCode.SCAN_FAILED, null, null, "Анализ байткода: " + failure);
             }
         } catch (Throwable e) {
             context.warn(WarningCode.SCAN_FAILED, null, null,
-                    "Bytecode analysis failed: " + e + ". Kafka sends and triggers are missing.");
+                    "Анализ байткода не удался: " + e + ". Отправки в Kafka и связи вызовов не найдены.");
         }
         if (scan != null) {
             for (OperationCollector collector : collectors) {
                 try {
                     collector.afterBytecode(context, scan);
                 } catch (Throwable e) {
-                    context.warn(WarningCode.SCAN_FAILED, null, null, collector.name() + " collector failed: " + e);
+                    context.warn(WarningCode.SCAN_FAILED, null, null, "сборщик " + collector.name() + " упал: " + e);
                 }
             }
         }
@@ -124,7 +124,7 @@ public class DescriptorBuilder {
         }
         Map<String, JsonNode> schemaMap = schemas.finish();
         for (String failure : schemas.failures()) {
-            context.warn(WarningCode.SCAN_FAILED, null, null, "Schema generation: " + failure);
+            context.warn(WarningCode.SCAN_FAILED, null, null, "Генерация схем: " + failure);
         }
         for (OperationDraft draft : drafts) {
             draft.op.request = schemas.ref(draft.requestType, false);
@@ -181,14 +181,14 @@ public class DescriptorBuilder {
                 draft.op.triggersComplete = result.complete();
                 if (!result.complete()) {
                     context.warn(WarningCode.TRIGGERS_INCOMPLETE, draft.id(), draft.op.location,
-                            "Outgoing calls of this entry point are incomplete: " + result.problem()
-                                    + ". The process view shows every outgoing call of the service as possible.");
+                            "Исходящие вызовы этой точки входа известны не полностью: " + problemRu(result.problem())
+                                    + ". В процессе все исходящие вызовы сервиса показаны как возможные.");
                 }
             } catch (Throwable e) {
                 draft.op.triggers = List.of();
                 draft.op.triggersComplete = Boolean.FALSE;
                 context.warn(WarningCode.TRIGGERS_INCOMPLETE, draft.id(), draft.op.location,
-                        "Walking the calls of this entry point failed: " + e);
+                        "Не удалось пройти по вызовам этой точки входа: " + e);
             }
         }
     }
@@ -249,5 +249,21 @@ public class DescriptorBuilder {
             // fall through
         }
         return "0.1.0";
+    }
+
+    /** Problems from {@link TriggerWalker} are English; the warning is Russian. */
+    static String problemRu(String problem) {
+        if (problem == null) {
+            return "причина неизвестна";
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("the bytecode of (.+) was not found").matcher(problem);
+        if (m.matches()) {
+            return "не найден байткод " + m.group(1);
+        }
+        m = java.util.regex.Pattern.compile("the call graph is deeper than (\\d+) calls").matcher(problem);
+        if (m.matches()) {
+            return "граф вызовов глубже " + m.group(1) + " вызовов";
+        }
+        return problem;
     }
 }

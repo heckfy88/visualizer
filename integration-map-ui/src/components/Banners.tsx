@@ -1,5 +1,5 @@
 import { CircleAlert, LoaderCircle, WifiOff } from 'lucide-react';
-import { timeAgo } from '../lib/format';
+import { pluralWord, timeAgo } from '../lib/format';
 import { useData, useNow } from '../state/data';
 import { useSelect } from '../state/selection';
 import { Button } from './common/ui';
@@ -14,11 +14,11 @@ export function Banners() {
       <div className="flex shrink-0 items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-[12.5px] text-red-800 dark:border-red-400/30 dark:bg-red-950/40 dark:text-red-200" role="alert">
         <WifiOff className="size-4 shrink-0" aria-hidden />
         <span>
-          The integration map server is unreachable ({error}). Showing data from {timeAgo(fetchedAt, now)}; retrying every 30 s
-          {failedAt ? `, last try ${timeAgo(failedAt, now)}` : ''}.
+          Сервер карты интеграций недоступен{error && !error.startsWith('Сервер карты интеграций недоступен') ? ` (${error})` : ''}. Показаны данные,
+          полученные {timeAgo(fetchedAt, now)}; повтор каждые 30 с{failedAt ? `, последняя попытка ${timeAgo(failedAt, now)}` : ''}.
         </span>
         <Button size="xs" variant="secondary" className="ml-auto" onClick={() => void reload()}>
-          Retry now
+          Повторить сейчас
         </Button>
       </div>
     );
@@ -28,15 +28,17 @@ export function Banners() {
   if (!waiting.length) return null;
   const stale = waiting.filter((s) => s.status === 'STALE');
   const noData = waiting.filter((s) => s.status === 'NO_DATA');
+  const snapshot = graph.mode === 'SNAPSHOT';
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[12.5px] text-amber-900 dark:border-amber-400/25 dark:bg-amber-950/30 dark:text-amber-100" role="status">
-      {noData.length ? <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden /> : <CircleAlert className="size-4 shrink-0" aria-hidden />}
+      {noData.length && !snapshot ? <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden /> : <CircleAlert className="size-4 shrink-0" aria-hidden />}
       <span className="font-medium">
-        {graph.stats.servicesUp} of {graph.stats.servicesConfigured} services reporting
+        {snapshot ? 'В снимке' : 'Отвечают'} {graph.stats.servicesUp} из {graph.stats.servicesConfigured}{' '}
+        {pluralWord(graph.stats.servicesConfigured, 'сервиса', 'сервисов', 'сервисов')}
       </span>
       {noData.length ? (
         <span>
-          — waiting for:{' '}
+          {snapshot ? '— нет в снимке:' : '— ждём данные от:'}{' '}
           {noData.map((s, i) => (
             <span key={s.id}>
               {i ? ', ' : ''}
@@ -49,14 +51,14 @@ export function Banners() {
       ) : null}
       {stale.length ? (
         <span>
-          {noData.length ? ' · ' : '— '}unreachable, showing last known data:{' '}
+          {noData.length ? ' · ' : '— '}недоступны, показаны последние данные:{' '}
           {stale.map((s, i) => (
             <span key={s.id}>
               {i ? ', ' : ''}
               <button type="button" className="font-mono underline decoration-amber-400 underline-offset-2" onClick={() => select(s.id)}>
                 {s.name}
               </button>{' '}
-              <span className="opacity-75">(last seen {timeAgo(s.lastSeen, now)})</span>
+              <span className="opacity-75">(последний ответ {timeAgo(s.lastSeen, now)})</span>
             </span>
           ))}
         </span>

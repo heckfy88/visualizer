@@ -27,7 +27,7 @@ public record ServiceState(
     }
 
     public static ServiceState initial(MapProperties.Service config) {
-        return new ServiceState(config, ServiceStatus.NO_DATA, null, null, null, null, "not polled yet");
+        return new ServiceState(config, ServiceStatus.NO_DATA, null, null, null, null, "ещё не опрошен");
     }
 
     public ServiceState up(Descriptor descriptor, String rawJson, Instant now) {

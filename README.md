@@ -1,79 +1,94 @@
-# Integration Map
+# Карта интеграций
 
-An interactive map of every Spring service in a business process and how they talk to each other: REST calls,
-Kafka topics, scheduled jobs, the payloads they carry and the problems between them. The map is read from the
-code of the running services, not from traffic, so it is complete from the first minute: a job that runs once a
-week shows up on day one.
+Интерактивная карта всех Spring-сервисов бизнес-процесса и того, как они общаются между собой: REST-вызовы,
+топики Kafka, задачи по расписанию, структура передаваемых данных и проблемы между сервисами. Карта строится по
+коду запущенных сервисов, а не по трафику, поэтому полна с первой минуты: задача, которая запускается раз в
+неделю, видна сразу.
 
 ```
-[service + starter] --GET /actuator/integrations--> [integration-map-server] --/api/*--> [UI in the browser]
+[сервис + стартер] --GET /actuator/integrations--> [integration-map-server] --/api/*--> [UI в браузере]
 ```
 
-- **`integration-map-spring-boot-starter`** — a dependency a service adds. Right after startup it scans the
-  service once (Spring MVC mappings, Feign clients, `@KafkaListener`s, `@Scheduled` jobs, and the bytecode of
-  every `KafkaTemplate.send(...)`), works out which outgoing calls each entry point triggers, builds OpenAPI
-  schemas of every payload, and serves the result at `GET /actuator/integrations`.
-- **`integration-map-server`** — collects those descriptors, joins them into one graph (Feign call ↔ endpoint,
-  producer ↔ topic ↔ consumer), checks contracts, finds sensitive data, missing endpoints and dead topics, traces
-  processes step by step, and serves the API and the UI.
-- **`integration-map-ui`** — React app (Map · Process · Table), built into the server jar.
+- **`integration-map-spring-boot-starter`** — зависимость, которую добавляют в сервис. Сразу после старта она
+  один раз сканирует сервис (маппинги Spring MVC, Feign-клиенты, `@KafkaListener`, задачи `@Scheduled` и байткод
+  каждого `KafkaTemplate.send(...)`), находит, какие исходящие вызовы запускает каждая точка входа, строит
+  OpenAPI-схемы всех сообщений и отдаёт результат по `GET /actuator/integrations`.
+- **`integration-map-server`** — собирает эти дескрипторы, объединяет их в один граф (Feign-вызов ↔ эндпоинт,
+  продюсер ↔ топик ↔ консьюмер), проверяет контракты, ищет чувствительные данные, несуществующие эндпоинты и
+  мёртвые топики, пошагово трассирует процессы и отдаёт API и UI.
+- **`integration-map-ui`** — React-приложение (Карта · Процесс · Таблица), собирается внутрь jar сервера.
 
-The demo is ten card-process services (application → enrichment → scoring → card account → embossing →
-card production → notifications) with planted defects the map has to find.
+Демо — десять сервисов карточного процесса (заявка → обогащение → скоринг → карточный счёт → эмбоссирование →
+выпуск карты → уведомления) с заложенными дефектами, которые карта должна найти.
 
-## Run the demo
+## Показать карту на своих сервисах (без Docker)
 
-Docker must be running with about 6 GB of memory available to it.
+Пошагово — в [docs/real-services.md](docs/real-services.md). Коротко:
+
+```bash
+./scripts/build-local.sh                                                    # jar с UI + стартер в ~/.m2
+java -jar dist/integration-map-server.jar export --config=карта.yml --out=snapshot   # выгрузить дескрипторы
+java -jar dist/integration-map-server.jar --snapshot=snapshot --config=карта.yml --port=8090
+```
+
+`export` один раз забирает дескрипторы работающих сервисов в папку (по JSON-файлу на сервис; можно и обычным
+`curl`), а сервер в офлайн-режиме (`--snapshot`) строит карту из этой папки — без Docker, Kafka и доступа к
+сервисам. Шаблон конфигурации — [docs/map.example.yml](docs/map.example.yml).
+
+## Запустить демо
+
+Нужен запущенный Docker, которому доступно около 6 ГБ памяти.
 
 ```bash
 docker compose up -d --build
 ```
 
-The first build downloads Maven and npm dependencies and takes a few minutes. Ten JVMs then start at once; give
-them a minute or two. Open **http://localhost:8090**.
+Первая сборка скачивает зависимости Maven и npm и занимает несколько минут. Потом стартуют сразу десять JVM —
+дайте им минуту-две. Откройте **http://localhost:8090**.
 
-Check the map against the expected links and findings (no local tools needed; it waits up to 5 minutes for all
-services to report):
+Проверить карту на ожидаемые связи и находки (локальные инструменты не нужны; проверка ждёт до 5 минут, пока
+все сервисы пришлют данные):
 
 ```bash
 docker compose --profile tools run --rm verify
 ```
 
-Stop everything (add `-v` to also forget the saved descriptors):
+Остановить всё (с `-v` заодно удалятся сохранённые дескрипторы):
 
 ```bash
 docker compose down
 ```
 
-Deep links:
+Прямые ссылки:
 
-- Card issue, from application to plastic: http://localhost:8090/process?preset=card-issue
-- Card block from the mobile app: http://localhost:8090/process?preset=card-block
-- Embossing and production: http://localhost:8090/process?preset=emboss-production
+- Выпуск карты: от заявки до пластика: http://localhost:8090/process?preset=card-issue
+- Блокировка карты из мобильного приложения: http://localhost:8090/process?preset=card-block
+- Эмбоссирование и выпуск: http://localhost:8090/process?preset=emboss-production
 
-Each demo service also has Swagger UI, e.g. http://localhost:18081/swagger-ui.html (ports 18081–18090;
-reference-data lives under `/reference`).
+У каждого демо-сервиса есть Swagger UI, например http://localhost:18081/swagger-ui.html (порты 18081–18090;
+reference-data — под `/reference`). Описания операций и DTO в демо-сервисах — на английском: это данные демо,
+а не интерфейс карты.
 
-### What the demo map finds
+### Что находит карта в демо
 
-| Finding | Where |
+| Находка | Где |
 |---|---|
-| `CONTRACT_MISMATCH` ERROR | scoring → product-catalog: scoring requires `maxCreditLimit`, the catalog sends `creditLimitMax` |
-| `CONTRACT_MISMATCH` WARN | `card.decision.made` → notification: the Kotlin event reads `clientPhone`, scoring never sends it |
+| `CONTRACT_MISMATCH` ERROR | scoring → product-catalog: scoring требует `maxCreditLimit`, каталог отправляет `creditLimitMax` |
+| `CONTRACT_MISMATCH` WARN | `card.decision.made` → notification: Kotlin-событие читает `clientPhone`, scoring его никогда не отправляет |
 | `ENDPOINT_NOT_FOUND` ERROR | card-production → reference-data `GET /reference/api/v1/branches/{branchCode}/delivery-address` |
-| `UNRESOLVED_TOPIC` WARN | card-account's audit send (`"card.audit." + region`) |
+| `UNRESOLVED_TOPIC` WARN | аудит-отправка card-account (`"card.audit." + region`) |
 | `NO_PRODUCER` WARN | `client.contacts.changed` |
 | `NO_CONSUMER` INFO | `client.profile.updated`, `client.notification.sent` |
-| `SENSITIVE_TO_EXTERNAL` WARN | scoring → credit-bureau carries `passportNumber`, `fullName`, `birthDate` |
-| `NO_KNOWN_CALLER` INFO | four internal endpoints nobody in the map calls |
+| `SENSITIVE_TO_EXTERNAL` WARN | scoring → credit-bureau передаёт `passportNumber`, `fullName`, `birthDate` |
+| `NO_KNOWN_CALLER` INFO | четыре внутренних эндпоинта, которые на карте никто не вызывает |
 
-Plus two hubs (product-catalog, reference-data), two external systems (credit-bureau, plastic-vendor) and two
-technical endpoints. `scripts/expected-demo.json` lists every expected link and finding; both `verify` and the
-server's golden test read it.
+Плюс два хаба (product-catalog, reference-data), две внешние системы (credit-bureau, plastic-vendor) и два
+технических эндпоинта. Все ожидаемые связи и находки перечислены в `scripts/expected-demo.json`; его читают и
+`verify`, и golden-тест сервера.
 
-## Add the starter to a real service
+## Подключить стартер к сервису
 
-1. Add the dependency (Spring Boot 3.x, Java 17+):
+1. Добавьте зависимость (Spring Boot 3.x, Java 17+):
 
    ```xml
    <dependency>
@@ -83,14 +98,16 @@ server's golden test read it.
    </dependency>
    ```
 
-2. Turn it on and expose the endpoint, in the sandbox profile only (the descriptor shows internal topology):
+   Без Docker стартер ставится в `~/.m2` скриптом `./scripts/build-local.sh`.
+
+2. Включите его и откройте эндпоинт — только в профиле стенда (дескриптор раскрывает внутреннюю топологию):
 
    ```yaml
    integration-map:
-     enabled: true                       # default false
-     team: Card Production               # optional
-     description: Builds embossing files from opened card accounts   # optional
-     scan-packages: []                   # optional: extra packages, e.g. a shared Feign client library
+     enabled: true                       # по умолчанию false
+     team: Card Production               # необязательно
+     description: Собирает файлы эмбоссирования по открытым карточным счетам   # необязательно
+     scan-packages: []                   # необязательно: доп. пакеты, например общая библиотека Feign-клиентов
    management:
      endpoints:
        web:
@@ -98,175 +115,195 @@ server's golden test read it.
            include: health,integrations
    ```
 
-3. Add the service to `map-config/application.yml` of the server (see below).
+3. Добавьте сервис в конфигурацию сервера карты (см. ниже).
 
-That's all; no annotations are required. What it reads:
+Больше ничего: аннотации не нужны. Что читает стартер:
 
-| Kind | From |
+| Вид | Откуда |
 |---|---|
-| `REST_IN` | every `@RequestMapping` handler of the service's own packages (context path and servlet path included; annotations on shared API interfaces count) |
-| `REST_OUT` | every `@FeignClient` bean, including clients from shared libraries; `url` and `path` with placeholders resolved, or `spring.cloud.openfeign.client.config.<name>.url` |
-| `KAFKA_IN` | `@KafkaListener` methods (repeatable, class-level with `@KafkaHandler`), topics, patterns and groups resolved the way Spring Kafka does |
-| `KAFKA_OUT` | `send(...)` calls on `KafkaTemplate`/`KafkaOperations` found in bytecode; the topic is read from string constants, `@Value` fields and constructor parameters, `@ConfigurationProperties` getters, `static final` fields, `ProducerRecord`s, or `@IntegrationInfo(topic = ...)` |
-| `SCHEDULED` | `@Scheduled` methods (cron, fixed delay, fixed rate) |
-| triggers | for every entry point, the outgoing calls and sends its code reaches (static call graph through services, interface implementations, lambdas, anonymous classes, Kotlin lambdas) |
-| schemas | swagger-core (the engine springdoc uses), so `@Schema` and Jakarta Validation constraints come along; Kotlin non-null properties are required |
+| `REST_IN` | все обработчики `@RequestMapping` из пакетов сервиса (с context path и servlet path; аннотации на общих API-интерфейсах тоже учитываются) |
+| `REST_OUT` | все бины `@FeignClient`, включая клиентов из общих библиотек; `url` и `path` с подставленными плейсхолдерами или `spring.cloud.openfeign.client.config.<name>.url` |
+| `KAFKA_IN` | методы `@KafkaListener` (повторяемые, на уровне класса с `@KafkaHandler`); топики, шаблоны и группы вычисляются так же, как в Spring Kafka |
+| `KAFKA_OUT` | вызовы `send(...)` у `KafkaTemplate`/`KafkaOperations`, найденные в байткоде; топик берётся из строковых констант, полей `@Value` и параметров конструктора, геттеров `@ConfigurationProperties`, полей `static final`, `ProducerRecord` или `@IntegrationInfo(topic = ...)` |
+| `SCHEDULED` | методы `@Scheduled` (cron, fixed delay, fixed rate) |
+| триггеры | для каждой точки входа — исходящие вызовы и отправки, до которых доходит её код (статический граф вызовов через сервисы, реализации интерфейсов, лямбды, анонимные классы, Kotlin-лямбды) |
+| схемы | swagger-core (тот же движок, что у springdoc), поэтому `@Schema` и ограничения Jakarta Validation попадают в схемы; non-null свойства Kotlin — обязательные |
 
-Safety: the scan runs once, on a background daemon thread after `ApplicationReadyEvent`, never creates beans,
-never touches springdoc's global swagger state (it uses its own converter and a copy of the service's
-`ObjectMapper`), and turns any failure into a `SCAN_FAILED` warning instead of an exception. Until the scan is
-done the endpoint answers 503 and the server retries.
+Безопасность: сканирование выполняется один раз, в фоновом daemon-потоке после `ApplicationReadyEvent`, никогда не
+создаёт бинов, не трогает глобальное состояние swagger в springdoc (использует свой конвертер и копию
+`ObjectMapper` сервиса) и превращает любой сбой в предупреждение `SCAN_FAILED`, а не в исключение. Пока
+сканирование не закончено, эндпоинт отвечает 503, а сервер повторяет запрос.
 
-**Spring Security**: permit the endpoint for the map server, e.g.
-`http.authorizeHttpRequests(a -> a.requestMatchers("/actuator/integrations").permitAll())` in the sandbox
-profile, or protect it with whatever the server can present (a network policy, basic auth through a reverse
-proxy).
+**Spring Security**: откройте эндпоинт для сервера карты, например
+`http.authorizeHttpRequests(a -> a.requestMatchers("/actuator/integrations").permitAll())` в профиле стенда, или
+передавайте заголовок авторизации (`headers` у сервиса в конфигурации карты).
 
-**Separate management port or base path** (`management.server.port`, `management.endpoints.web.base-path`): set
-`descriptor-url` for that service in the server config, e.g.
+**Отдельный management-порт или base path** (`management.server.port`, `management.endpoints.web.base-path`):
+задайте этому сервису `descriptor-url` в конфигурации сервера, например
 `descriptor-url: http://my-service:8081/manage/integrations`.
 
-### `@IntegrationInfo` (optional)
+### `@IntegrationInfo` (необязательно)
 
 ```java
-@IntegrationInfo(description = "Announces a new application", technical = false)
+@IntegrationInfo(description = "Сообщает о новой заявке", technical = false)
 public void publishSubmitted(ApplicationSubmittedEvent event) { ... }
 
-@IntegrationInfo(topic = "${app.audit-topic}", payload = AuditEvent.class)  // fill a gap the scanner reports
+@IntegrationInfo(topic = "${app.audit-topic}", payload = AuditEvent.class)  // закрыть пробел, о котором сообщил сканер
 public void publish(String region, AuditEvent event) { kafkaTemplate.send("card.audit." + region, event); }
 ```
 
-It goes on controller methods, Feign interfaces and methods, listeners, scheduled methods and methods that
-send. `technical = true` marks plumbing people can hide. When code and annotation disagree, the code wins and an
-`ANNOTATION_MISMATCH` warning is raised. Descriptions otherwise come from swagger's `@Operation(summary)`.
+Ставится на методы контроллеров, Feign-интерфейсы и их методы, слушатели, методы по расписанию и методы, которые
+отправляют сообщения. `technical = true` помечает служебное, что можно скрыть. Если код и аннотация расходятся,
+побеждает код и появляется предупреждение `ANNOTATION_MISMATCH`. Иначе описания берутся из swagger
+`@Operation(summary)`.
 
-## Configure the server
+## Настроить сервер
 
-`map-config/application.yml` is mounted into the container at `/app/config/application.yml`. Editing it needs a
-restart, not a rebuild: `docker compose restart integration-map`.
+В демо `map-config/application.yml` монтируется в контейнер как `/app/config/application.yml`. После правки
+нужен перезапуск, а не пересборка: `docker compose restart integration-map`. Без Docker тот же файл передаётся
+через `--config=…`.
 
 ```yaml
 integration-map:
-  poll-interval: 30s                      # services that aren't UP are retried every 5 s (retry-interval)
+  title: "Карточный процесс"              # необязательно: подпись под названием в шапке UI
+  poll-interval: 30s                      # сервисы не в статусе UP опрашиваются каждые 5 с (retry-interval)
   services:
-    - name: application-service           # id on the map
-      url: http://application-service:8080          # how the server reaches it, context path included
-      public-url: http://localhost:18081            # optional, for "Open Swagger UI"
-      # descriptor-url: ...                          # optional, defaults to <url>/actuator/integrations
-  ui-path-patterns: ["/ui/**"]            # REST_IN audience: UI if matched, otherwise internal
+    - name: application-service           # имя на карте
+      url: http://application-service:8080          # как сервер до него дотягивается, вместе с context path
+      public-url: http://localhost:18081            # необязательно, для «Открыть Swagger UI»
+      # descriptor-url: ...                          # необязательно, по умолчанию <url>/actuator/integrations
+      # headers: { Authorization: "Bearer ${ACTUATOR_TOKEN}" }   # необязательно
+  ui-path-patterns: ["/ui/**"]            # входящие REST: совпало — вызовы из UI, иначе внутренние
   technical-path-patterns: ["/internal/admin/**"]
   hub-min-callers: 3
   sensitive-field-patterns: ["(?i)passport", "(?i)^pan$", ...]
   presets: [...]
+  # snapshot-dir: ./snapshot              # офлайн-режим: брать дескрипторы из папки, сервисы не опрашивать
 ```
 
-### Add a preset
+### Добавить сценарий
 
-A preset is a name plus an entry point; the process is traced from it, nobody draws it by hand.
+Сценарий — это имя и точка входа; процесс трассируется от неё автоматически, руками его никто не рисует.
 
 ```yaml
   presets:
     - id: card-issue
-      name: "Card issue: from application to plastic"
+      name: "Выпуск карты: от заявки до пластика"
       description: "..."
       entry: { service: application-service, method: POST, path: /ui/api/v1/card-applications }
     - id: decisions
-      name: "What happens after a decision"
+      name: "Что происходит после решения"
       entry: { topic: card.decision.made }
     - id: nightly-embossing
-      name: "Nightly embossing"
+      name: "Ночное эмбоссирование"
       entry: { service: embossing-service, operation: "SCHEDULED:EmbossBatchJob#buildNightlyBatch" }
 ```
 
-In the Process view, "Trace from here" works on any operation and "Save as preset" copies this YAML. A preset
-whose entry no longer exists stays in the list, marked broken with the reason.
+Во вкладке «Процесс» трассировать можно от любой операции, а «Сохранить как сценарий» копирует такой YAML.
+Сценарий, чьей точки входа больше нет, остаётся в списке — помеченным как сломанный, с причиной.
+
+### Командная строка
+
+```bash
+java -jar integration-map-server.jar [--config=карта.yml] [--snapshot=папка] [--port=8080]
+java -jar integration-map-server.jar export [--config=карта.yml] [--out=snapshot] [--header="Имя: значение"] [имя=]URL...
+java -jar integration-map-server.jar --help
+```
+
+Остальные параметры передаются в Spring как есть, например `--integration-map.read-timeout=20s`.
 
 ### API
 
 | | |
 |---|---|
-| `GET /api/graph` | services, operations, topics, externals, links (status, contract, sensitive fields), issues, presets, stats |
-| `GET /api/trace?from=<service>\|<operationId>` or `from=topic:<name>` | activations with steps, links (`possible`, `inferred`, `loop`), steps |
-| `GET /api/descriptors/{service}` | raw descriptor |
-| `POST /api/refresh` | poll every service now |
+| `GET /api/graph` | сервисы, операции, топики, внешние системы, связи (статус, контракт, чувствительные поля), проблемы, сценарии, статистика; `mode` — `LIVE` или `SNAPSHOT` |
+| `GET /api/trace?from=<service>\|<operationId>` или `from=topic:<name>` | активации по шагам, связи (`possible`, `inferred`, `loop`), шаги |
+| `GET /api/descriptors/{service}` | исходный дескриптор |
+| `POST /api/refresh` | опросить все сервисы сейчас (в офлайн-режиме — перечитать папку) |
 | `GET /api/status` | `{servicesConfigured, servicesUp, operations, links, issuesBySeverity, issuesByCode}` |
 
-The UI's TypeScript types (`integration-map-ui/src/api/types.ts`) document every field.
+Все поля описаны в TypeScript-типах UI (`integration-map-ui/src/api/types.ts`).
 
-## Checks
+## Проверки
 
-| Code | Severity | When |
+| Код | Важность | Когда |
 |---|---|---|
-| `ENDPOINT_NOT_FOUND` | ERROR | Feign call to a known service, no matching endpoint |
-| `CONTRACT_MISMATCH` | ERROR / WARN | reader requires a field the writer lacks (ERROR), reads an optional one it lacks (WARN; fine in REST requests), types differ (ERROR), writer enum values the reader doesn't know (WARN) |
-| `NO_PRODUCER` | WARN | a topic is consumed, but no known service produces it |
-| `NO_CONSUMER` | INFO | a topic is produced, but nobody in the map consumes it |
-| `SENSITIVE_TO_EXTERNAL` | WARN | sensitive fields are sent to an external system |
-| `NO_KNOWN_CALLER` | INFO | an internal, non-technical endpoint nobody in the map calls |
-| `SERVICE_UNREACHABLE` | WARN | a service is STALE (last data kept) or NO_DATA |
-| `UNRESOLVED_TOPIC`, `UNRESOLVED_URL`, `ANNOTATION_MISMATCH` | WARN | reported by the library, with code location and fix |
-| `UNKNOWN_PAYLOAD`, `TRIGGERS_INCOMPLETE` | INFO | reported by the library |
-| `SCAN_FAILED` | ERROR | reported by the library |
+| `ENDPOINT_NOT_FOUND` | ERROR | Feign-вызов к известному сервису, подходящего эндпоинта нет |
+| `CONTRACT_MISMATCH` | ERROR / WARN | получатель требует поле, которого нет у отправителя (ERROR), читает необязательное, которого нет (WARN; в REST-запросах это нормально), типы различаются (ERROR), отправитель шлёт значения enum, которых получатель не знает (WARN) |
+| `NO_PRODUCER` | WARN | топик читают, но ни один известный сервис в него не пишет |
+| `NO_CONSUMER` | INFO | в топик пишут, но на карте его никто не читает |
+| `SENSITIVE_TO_EXTERNAL` | WARN | чувствительные поля уходят во внешнюю систему |
+| `NO_KNOWN_CALLER` | INFO | внутренний не технический эндпоинт, который на карте никто не вызывает |
+| `SERVICE_UNREACHABLE` | WARN | сервис недоступен (показаны последние данные) или данных нет |
+| `UNRESOLVED_TOPIC`, `UNRESOLVED_URL`, `ANNOTATION_MISMATCH` | WARN | сообщает библиотека, с местом в коде и подсказкой |
+| `UNKNOWN_PAYLOAD`, `TRIGGERS_INCOMPLETE` | INFO | сообщает библиотека |
+| `SCAN_FAILED` | ERROR | сообщает библиотека |
 
-## Known blind spots
+## Слепые зоны
 
-The map reads declarations and bytecode, so it can't see:
+Карта читает объявления и байткод, поэтому не видит:
 
-- work handed off through Spring application events, reflection, or a database table (a scheduled job that picks
-  rows up is shown as "continues on schedule", an inference);
-- topics or urls computed at runtime (string concatenation, method parameters, `send(Message)`, `sendDefault`) —
-  reported as warnings with a hint to declare them with `@IntegrationInfo`;
-- calls through JDK or library interfaces implemented by app code (e.g. `Runnable.run()` called by an executor)
-  are followed only when the app code creates the nested/anonymous class or lambda itself;
-- not in v1: gateways, proxies and URL rewriting (calls are assumed direct); RestTemplate, WebClient and
-  RestClient; the outbox pattern; Spring Cloud Stream; WebFlux; runtime interceptors; login on the UI;
-  Spring Boot 2.7 (javax) services.
+- работу, переданную через события Spring, рефлексию или таблицу в базе (задача по расписанию, которая забирает
+  строки, показывается как «продолжение по расписанию» — это предположение);
+- топики и URL, вычисляемые во время выполнения (конкатенация строк, параметры метода, `send(Message)`,
+  `sendDefault`), — о них приходит предупреждение с подсказкой указать их через `@IntegrationInfo`;
+- вызовы через интерфейсы JDK или библиотек, реализованные кодом приложения (например, `Runnable.run()`,
+  вызываемый executor'ом), прослеживаются, только если код приложения сам создаёт вложенный/анонимный класс или
+  лямбду;
+- не входит в v1: шлюзы, прокси и переписывание URL (вызовы считаются прямыми); RestTemplate, WebClient и
+  RestClient; паттерн outbox; Spring Cloud Stream; WebFlux; перехватчики во время выполнения; вход в UI;
+  сервисы на Spring Boot 2.7 (javax).
 
-Over-approximation: a virtual call goes to every app implementation, so a trace may show a branch that never
-runs for a given input.
+Перестраховка: виртуальный вызов идёт во все реализации из приложения, поэтому трассировка может показать ветку,
+которая для конкретного входа никогда не выполняется.
 
-## What comes next
+## Что дальше
 
-- Gateways and proxies: read routing config (Spring Cloud Gateway, nginx, Istio) and rewrite URLs before matching.
-- RestTemplate, WebClient and RestClient calls with constant URLs, using the same bytecode approach.
-- A Maven plugin that runs the core scanner at build time (`integration-map-core` has no Spring Boot dependency
-  for this), and a CI check that fails on new unresolved items.
-- Agent-written descriptions and process narratives from traces, reviewed by a person.
-- Service discovery in the sandbox (Kubernetes labels, or services pushing their descriptor) instead of a static list.
-- Field-level data classification annotations instead of name patterns.
-- Shade ASM into the core jar if a host service's own ASM version ever clashes.
+- Шлюзы и прокси: читать конфигурацию маршрутизации (Spring Cloud Gateway, nginx, Istio) и переписывать URL
+  перед сопоставлением.
+- Вызовы RestTemplate, WebClient и RestClient с константными URL — тем же анализом байткода.
+- Maven-плагин, который запускает сканер core на этапе сборки (`integration-map-core` для этого не зависит от
+  Spring Boot), и проверка в CI, которая падает на новых неразрешённых местах.
+- Описания и пересказ процессов по трассировкам, написанные агентом и проверенные человеком.
+- Обнаружение сервисов на стенде (метки Kubernetes или сервисы, сами присылающие дескриптор) вместо статического
+  списка.
+- Аннотации классификации данных на уровне полей вместо шаблонов имён.
+- Перенести ASM внутрь jar core (shade), если версия ASM в сервисе когда-нибудь будет конфликтовать.
 
-## Repository layout
+## Структура репозитория
 
 ```
-pom.xml                                 parent: modules, BOMs, versions (Spring Boot 3.5.16, Spring Cloud 2025.0.3, ...)
-integration-map-core/                   descriptor model, JSON, bytecode analysis (ASM); no Spring Boot
-integration-map-spring-boot-starter/    auto-configuration, collectors, schemas, actuator endpoint (+ fixture tests)
-integration-map-server/                 collector, graph, checks, trace, REST API, serves the UI (+ golden test)
+pom.xml                                 родительский: модули, BOM, версии (Spring Boot 3.5.16, Spring Cloud 2025.0.3, ...)
+integration-map-core/                   модель дескриптора, JSON, анализ байткода (ASM); без Spring Boot
+integration-map-spring-boot-starter/    автоконфигурация, сборщики, схемы, actuator-эндпоинт (+ тесты на фикстурах)
+integration-map-server/                 сбор, граф, проверки, трассировка, REST API, export, офлайн-режим, раздаёт UI (+ golden-тест)
 integration-map-ui/                     React + TypeScript + Vite, @xyflow/react, elkjs, Tailwind
-demo/                                   10 demo services (one Kotlin)
-map-config/application.yml              server config: services, presets, rules
-scripts/verify.mjs                      live verification (Node 18+, no dependencies)
-scripts/expected-demo.json              expected links and findings of the demo
-Dockerfile, docker-compose.yml, .env    one multi-stage build; Kafka + 10 services + map server
-DECISIONS.md, PROGRESS.md               choices made where the spec left room; milestones
+demo/                                   10 демо-сервисов (один на Kotlin)
+map-config/application.yml              конфигурация сервера для демо: сервисы, сценарии, правила
+docs/real-services.md                   как показать карту на своих сервисах без Docker
+docs/map.example.yml                    шаблон конфигурации для своих сервисов
+scripts/build-local.sh                  сборка без Docker: dist/integration-map-server.jar и стартер в ~/.m2
+scripts/verify.mjs                      живая проверка демо (Node 18+, без зависимостей)
+scripts/expected-demo.json              ожидаемые связи и находки демо
+Dockerfile, docker-compose.yml, .env    одна многоэтапная сборка; Kafka + 10 сервисов + сервер карты
+DECISIONS.md, PROGRESS.md               решения там, где спецификация оставляла выбор; этапы
 ```
 
-## Develop
+## Разработка
 
-Requires JDK 21, Maven 3.9+ and Node 22.
+Нужны JDK 21, Maven 3.9+ и Node 22.
 
 ```bash
 mvn test
 ```
 
-Run the server against the Docker demo services with the UI dev server (hot reload, proxies `/api` to :8090):
+UI в режиме разработки (горячая перезагрузка, `/api` проксируется на :8090, где работает демо в Docker):
 
 ```bash
 cd integration-map-ui && npm ci && npm run dev
 ```
 
-`npm run dev:mock` runs the UI on built-in sample data without any server.
+`npm run dev:mock` запускает UI на встроенных примерах данных, без сервера.
 
-The base images, a Maven mirror (`MAVEN_MIRROR_URL`) and an npm registry (`NPM_REGISTRY`) can be set in `.env`
-for builds inside a closed network; the UI loads nothing from CDNs at runtime.
+Базовые образы, зеркало Maven (`MAVEN_MIRROR_URL`) и реестр npm (`NPM_REGISTRY`) задаются в `.env` — для сборки в
+закрытой сети; во время работы UI ничего не грузит с CDN.

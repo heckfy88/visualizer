@@ -39,7 +39,7 @@ public class KafkaSendCollector implements OperationCollector, Ordered {
 
     @Override
     public String name() {
-        return "Kafka sends";
+        return "отправки в Kafka";
     }
 
     @Override
@@ -78,8 +78,8 @@ public class KafkaSendCollector implements OperationCollector, Ordered {
                         declaredTopic.equals(info.topic()) ? null : info.topic(), null);
             } else if (resolution.resolved() && declaredTopic != null && !declaredTopic.equals(resolution.topic())) {
                 warnings.add(new OperationDraft.PendingWarning(WarningCode.ANNOTATION_MISMATCH, location,
-                        "@IntegrationInfo declares topic '" + declaredTopic + "' but the code sends to '"
-                                + resolution.topic() + "'. The scanned topic is used."));
+                        "В @IntegrationInfo указан топик '" + declaredTopic + "', а код отправляет в '"
+                                + resolution.topic() + "'. Используется топик из кода."));
             }
             String key = resolution.resolved() ? ref + "|" + resolution.topic() : ref + "|#" + (++unresolved);
             OperationDraft draft = byMethodAndTopic.get(key);
@@ -103,12 +103,12 @@ public class KafkaSendCollector implements OperationCollector, Ordered {
                 if (payload == null || Types.isUnstructured(payload)) {
                     draft.payloadUnknown = true;
                     draft.warnings.add(new OperationDraft.PendingWarning(WarningCode.UNKNOWN_PAYLOAD, location,
-                            payload == null ? "The payload type of this send can't be found. Declare it with @IntegrationInfo(payload = ...)."
-                                    : "The payload is " + payload.getSimpleName() + ", so the message structure is unknown."));
+                            payload == null ? "Тип сообщения этой отправки не найден. Укажите его через @IntegrationInfo(payload = ...)."
+                                    : "Сообщение имеет тип " + payload.getSimpleName() + ", поэтому его структура неизвестна."));
                 }
                 if (!resolution.resolved()) {
                     draft.warnings.add(new OperationDraft.PendingWarning(WarningCode.UNRESOLVED_TOPIC, location,
-                            resolution.problem() + " Declare it with @IntegrationInfo(topic = \"...\")."));
+                            resolution.problem() + " Укажите его через @IntegrationInfo(topic = \"...\")."));
                 }
                 draft.warnings.addAll(warnings);
                 byMethodAndTopic.put(key, draft);

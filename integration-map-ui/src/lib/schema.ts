@@ -1,5 +1,5 @@
 import type { JsonSchema, TypeRef } from '../api/types';
-import { groupNumber } from './format';
+import { groupNumber, plural } from './format';
 
 /** Helpers for OpenAPI 3.0 schemas as produced by swagger-core. */
 
@@ -72,7 +72,7 @@ function requiredList(schema: JsonSchema | undefined): string[] {
 }
 
 export function typeLabel(schemas: SchemaMap, schema: JsonSchema | undefined): string {
-  if (!schema) return 'unknown';
+  if (!schema) return 'неизвестно';
   const ref = refName(schema);
   if (ref) return ref;
   const type = str(schema['type']);
@@ -155,7 +155,7 @@ export function flattenPaths(schemas: SchemaMap, root: JsonSchema | undefined): 
 /** Root-level description of a schema that isn't an object (array of X, integer, ...). */
 export function rootKind(schemas: SchemaMap, root: JsonSchema | undefined): { label: string; isArray: boolean } {
   const { schema, refName: name } = resolve(schemas, root);
-  if (!schema) return { label: 'unknown', isArray: false };
+  if (!schema) return { label: 'неизвестно', isArray: false };
   if (str(schema['type']) === 'array') return { label: typeLabel(schemas, root), isArray: true };
   return { label: name ?? typeLabel(schemas, schema), isArray: false };
 }
@@ -171,22 +171,22 @@ export function constraintChips(schema: JsonSchema | undefined): Chip[] {
   const max = schema['maximum'];
   const exclusiveMin = schema['exclusiveMinimum'] === true;
   const exclusiveMax = schema['exclusiveMaximum'] === true;
-  if (min !== undefined && min !== null) chips.push({ label: `${exclusiveMin ? 'min >' : 'min'} ${num(min)}`, kind: 'constraint' });
-  if (max !== undefined && max !== null) chips.push({ label: `${exclusiveMax ? 'max <' : 'max'} ${num(max)}`, kind: 'constraint' });
+  if (min !== undefined && min !== null) chips.push({ label: `${exclusiveMin ? '>' : 'от'} ${num(min)}`, title: exclusiveMin ? 'больше' : 'не меньше', kind: 'constraint' });
+  if (max !== undefined && max !== null) chips.push({ label: `${exclusiveMax ? '<' : 'до'} ${num(max)}`, title: exclusiveMax ? 'меньше' : 'не больше', kind: 'constraint' });
   const minLength = schema['minLength'];
   const maxLength = schema['maxLength'];
-  if (minLength !== undefined && maxLength !== undefined) chips.push({ label: `length ${minLength}–${maxLength}`, kind: 'constraint' });
-  else if (minLength !== undefined) chips.push({ label: `length ≥ ${minLength}`, kind: 'constraint' });
-  else if (maxLength !== undefined) chips.push({ label: `length ≤ ${maxLength}`, kind: 'constraint' });
+  if (minLength !== undefined && maxLength !== undefined) chips.push({ label: `длина ${minLength}–${maxLength}`, kind: 'constraint' });
+  else if (minLength !== undefined) chips.push({ label: `длина ≥ ${minLength}`, kind: 'constraint' });
+  else if (maxLength !== undefined) chips.push({ label: `длина ≤ ${maxLength}`, kind: 'constraint' });
   const minItems = schema['minItems'];
   const maxItems = schema['maxItems'];
-  if (minItems !== undefined) chips.push({ label: `items ≥ ${minItems}`, kind: 'constraint' });
-  if (maxItems !== undefined) chips.push({ label: `items ≤ ${maxItems}`, kind: 'constraint' });
+  if (minItems !== undefined) chips.push({ label: `элементов ≥ ${minItems}`, kind: 'constraint' });
+  if (maxItems !== undefined) chips.push({ label: `элементов ≤ ${maxItems}`, kind: 'constraint' });
   const pattern = str(schema['pattern']);
-  if (pattern) chips.push({ label: 'pattern', title: pattern, kind: 'pattern' });
+  if (pattern) chips.push({ label: 'шаблон', title: pattern, kind: 'pattern' });
   const values = schema['enum'];
-  if (Array.isArray(values)) chips.push({ label: `enum (${values.length})`, title: values.join(', '), kind: 'enum' });
-  if (schema['nullable'] === true) chips.push({ label: 'nullable', kind: 'constraint' });
+  if (Array.isArray(values)) chips.push({ label: plural(values.length, 'значение', 'значения', 'значений'), title: values.join(', '), kind: 'enum' });
+  if (schema['nullable'] === true) chips.push({ label: 'может быть null', kind: 'constraint' });
   return chips;
 }
 

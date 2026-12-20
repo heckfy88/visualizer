@@ -52,7 +52,7 @@ final class TopicResolver {
         try {
             return doResolve(expr, owner);
         } catch (Throwable e) {
-            return Resolution.unresolved("the topic could not be read: " + e);
+            return Resolution.unresolved("топик не удалось прочитать: " + e);
         }
     }
 
@@ -71,49 +71,49 @@ final class TopicResolver {
             return call(call, owner);
         }
         if (expr instanceof ValueExpr.Param) {
-            return Resolution.unresolved("The topic comes from a method parameter.");
+            return Resolution.unresolved("Топик передаётся параметром метода.");
         }
         if (expr instanceof ValueExpr.Unknown unknown) {
             String reason = unknown.reason();
             if ("string concatenation".equals(reason)) {
-                return Resolution.unresolved("The topic is built at runtime (string concatenation).");
+                return Resolution.unresolved("Топик собирается во время выполнения (конкатенация строк).");
             }
-            return Resolution.unresolved("The topic can't be read from code: " + reason + ".");
+            return Resolution.unresolved("Топик не читается из кода: " + reasonRu(reason) + ".");
         }
-        return Resolution.unresolved("The topic comes from " + describe(expr) + ".");
+        return Resolution.unresolved("Топик берётся из: " + describe(expr) + ".");
     }
 
     private Resolution staticField(ValueExpr.Field field) throws ClassNotFoundException, IllegalAccessException {
         Class<?> type = ClassUtils.forName(field.owner().replace('/', '.'), context.classLoader());
         Field f = ReflectionUtils.findField(type, field.name());
         if (f == null || !Modifier.isStatic(f.getModifiers())) {
-            return Resolution.unresolved("Static field " + field.name() + " was not found.");
+            return Resolution.unresolved("Статическое поле " + field.name() + " не найдено.");
         }
         ReflectionUtils.makeAccessible(f);
         Object value = f.get(null);
         if (value instanceof String s) {
             return new Resolution(s, ResolvedBy.STATIC_FIELD, null, null);
         }
-        return Resolution.unresolved("Static field " + type.getSimpleName() + "." + field.name() + " is not a String.");
+        return Resolution.unresolved("Статическое поле " + type.getSimpleName() + "." + field.name() + " — не String.");
     }
 
     private Resolution beanField(Class<?> owner, String fieldOwner, String fieldName) throws ClassNotFoundException, IllegalAccessException {
         Object bean = liveBean(owner);
         if (bean == null) {
-            return Resolution.unresolved("The topic is a field of " + owner.getSimpleName() + ", which is not a singleton bean.");
+            return Resolution.unresolved("Топик — поле " + owner.getSimpleName() + ", а это не singleton-бин.");
         }
         Class<?> declaring = ClassUtils.forName(fieldOwner.replace('/', '.'), context.classLoader());
         Field f = ReflectionUtils.findField(declaring, fieldName);
         if (f == null) {
-            return Resolution.unresolved("Field " + fieldName + " was not found.");
+            return Resolution.unresolved("Поле " + fieldName + " не найдено.");
         }
         ReflectionUtils.makeAccessible(f);
         Object value = f.get(bean);
         if (value instanceof String s) {
             return new Resolution(s, ResolvedBy.BEAN_FIELD, valueSource(declaring, f), null);
         }
-        return Resolution.unresolved("Field " + declaring.getSimpleName() + "." + fieldName + " is "
-                + (value == null ? "null" : "not a String") + " at runtime.");
+        return Resolution.unresolved("Поле " + declaring.getSimpleName() + "." + fieldName + " во время выполнения "
+                + (value == null ? "равно null" : "не String") + ".");
     }
 
     /** The raw {@code @Value} of the field, or of the constructor parameter that sets it. */
@@ -161,7 +161,7 @@ final class TopicResolver {
             owner = classOf(self);
             Object bean = liveBean(owner);
             if (bean == null) {
-                return Resolution.unresolved("The topic comes from " + owner.getSimpleName() + ", which is not a singleton bean.");
+                return Resolution.unresolved("Топик берётся из " + owner.getSimpleName() + ", а это не singleton-бин.");
             }
             Field f = ReflectionUtils.findField(ClassUtils.forName(field.owner().replace('/', '.'), context.classLoader()), field.name());
             if (f == null) {
@@ -170,7 +170,7 @@ final class TopicResolver {
             ReflectionUtils.makeAccessible(f);
             target = f.get(bean);
         } else if (root == null && !chain.isEmpty()) {
-            return Resolution.unresolved("The topic comes from a static method call (" + chain.get(0).name() + ").");
+            return Resolution.unresolved("Топик — результат вызова статического метода (" + chain.get(0).name() + ").");
         } else if (root instanceof ValueExpr.Field field && field.target() == null) {
             Class<?> type = ClassUtils.forName(field.owner().replace('/', '.'), context.classLoader());
             Field f = ReflectionUtils.findField(type, field.name());
@@ -180,10 +180,10 @@ final class TopicResolver {
             ReflectionUtils.makeAccessible(f);
             target = f.get(null);
         } else {
-            return Resolution.unresolved("The topic comes from " + describe(call) + ".");
+            return Resolution.unresolved("Топик берётся из: " + describe(call) + ".");
         }
         if (target == null) {
-            return Resolution.unresolved("The object the topic is read from is null at runtime.");
+            return Resolution.unresolved("Объект, из которого читается топик, во время выполнения равен null.");
         }
         Object unwrapped = unwrap(target);
         ConfigurationProperties properties = configurationProperties(unwrapped);
@@ -197,19 +197,19 @@ final class TopicResolver {
             if (trivialOnly) {
                 Optional<String> field = fieldOrigins.trivialGetterField(getter.owner(), getter.name(), getter.descriptor());
                 if (field.isEmpty()) {
-                    return Resolution.unresolved("The topic is the result of " + simpleOwner(getter.owner()) + "." + getter.name()
-                            + "(), which is not a getter on a @ConfigurationProperties bean.");
+                    return Resolution.unresolved("Топик — результат " + simpleOwner(getter.owner()) + "." + getter.name()
+                            + "(), а это не геттер бина @ConfigurationProperties.");
                 }
                 Field f = ReflectionUtils.findField(current.getClass(), field.get());
                 if (f == null) {
-                    return Resolution.unresolved("Field " + field.get() + " was not found.");
+                    return Resolution.unresolved("Поле " + field.get() + " не найдено.");
                 }
                 ReflectionUtils.makeAccessible(f);
                 current = f.get(current);
             } else {
                 Method method = ReflectionUtils.findMethod(current.getClass(), getter.name());
                 if (method == null || method.getParameterCount() != 0) {
-                    return Resolution.unresolved("Getter " + getter.name() + " was not found.");
+                    return Resolution.unresolved("Геттер " + getter.name() + " не найден.");
                 }
                 ReflectionUtils.makeAccessible(method);
                 current = method.invoke(current);
@@ -217,7 +217,7 @@ final class TopicResolver {
             }
         }
         if (!(current instanceof String topic)) {
-            return Resolution.unresolved("The topic getter returned " + (current == null ? "null" : "a non-String value") + ".");
+            return Resolution.unresolved("Геттер топика вернул " + (current == null ? "null" : "не String") + ".");
         }
         if (properties != null) {
             return new Resolution(topic, ResolvedBy.CONFIG_PROPERTIES, "${" + path + "}", null);
@@ -328,12 +328,41 @@ final class TopicResolver {
 
     private static String describe(ValueExpr expr) {
         if (expr instanceof ValueExpr.Call call) {
-            return "a call to " + simpleOwner(call.owner()) + "." + call.name() + "()";
+            return "вызова " + simpleOwner(call.owner()) + "." + call.name() + "()";
         }
         if (expr instanceof ValueExpr.Field field) {
-            return "field " + simpleOwner(field.owner()) + "." + field.name();
+            return "поля " + simpleOwner(field.owner()) + "." + field.name();
         }
-        return "a value computed at runtime";
+        return "значения, вычисляемого во время выполнения";
+    }
+
+    /** Reasons from the bytecode analysis are English keys; the warning is Russian. */
+    static String reasonRu(String reason) {
+        if (reason == null) {
+            return "причина неизвестна";
+        }
+        if (reason.startsWith("unsupported send overload")) {
+            return "неподдерживаемый вариант send" + reason.substring("unsupported send overload".length());
+        }
+        if (reason.startsWith("result of a method call with arguments")) {
+            return "результат вызова метода с аргументами" + reason.substring("result of a method call with arguments".length());
+        }
+        return switch (reason) {
+            case "unreachable code" -> "недостижимый код";
+            case "sendDefault uses the template's default topic" -> "sendDefault отправляет в топик по умолчанию из KafkaTemplate";
+            case "the ProducerRecord is built somewhere else" -> "ProducerRecord создаётся в другом месте";
+            case "send(Message): the topic is in a message header" -> "send(Message): топик задан в заголовке сообщения";
+            case "no source" -> "нет источника значения";
+            case "the value is too far from where it is set" -> "значение задаётся слишком далеко от отправки";
+            case "the value depends on a branch" -> "значение зависит от ветвления";
+            case "not a string constant" -> "не строковая константа";
+            case "uninitialized local variable" -> "неинициализированная локальная переменная";
+            case "not an object value" -> "не объектное значение";
+            case "dynamic call" -> "динамический вызов";
+            case "a new object" -> "новый объект";
+            case "a computed value" -> "вычисляемое значение";
+            default -> reason;
+        };
     }
 
     private static String simpleOwner(String internalName) {

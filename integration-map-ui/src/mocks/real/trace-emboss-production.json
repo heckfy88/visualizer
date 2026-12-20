@@ -190,7 +190,7 @@
             "to": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
             "step": 4,
             "via": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
-            "label": "every PT5M",
+            "label": "раз в 5 мин",
             "possible": false,
             "inferred": true,
             "loop": false

@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-12-19T01:38:20.925961Z",
+    "generatedAt": "2026-12-20T11:16:36.033159792Z",
     "services": [
         {
             "id": "svc:application-service",
@@ -7,7 +7,7 @@
             "team": "Origination",
             "description": "Accepts card applications from web and mobile",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.910489Z",
+            "lastSeen": "2026-12-20T11:16:35.938134417Z",
             "hub": false,
             "callers": [
                 "enrichment-service"
@@ -21,7 +21,7 @@
             "swaggerUrl": "http://localhost:18081/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "application-service|REST_IN:GET /api/v1/card-applications/{applicationId}",
                 "application-service|REST_IN:GET /ui/api/v1/card-applications/{applicationId}",
@@ -56,7 +56,7 @@
             "team": "Product Dictionary",
             "description": "Card products and their limits; the shared product dictionary",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.910611Z",
+            "lastSeen": "2026-12-20T11:16:35.938181Z",
             "hub": true,
             "callers": [
                 "application-service",
@@ -69,7 +69,7 @@
             "swaggerUrl": "http://localhost:18082/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:46Z",
             "operations": [
                 "product-catalog-service|REST_IN:GET /api/v1/product-models",
                 "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
@@ -101,7 +101,7 @@
             "team": "Platform",
             "description": "Branches, currencies and other reference dictionaries",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.910803Z",
+            "lastSeen": "2026-12-20T11:16:35.938346792Z",
             "hub": true,
             "callers": [
                 "application-service",
@@ -113,7 +113,7 @@
             "swaggerUrl": "http://localhost:18083/reference/swagger-ui.html",
             "contextPath": "/reference",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:25Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:46Z",
             "operations": [
                 "reference-data-service|REST_IN:GET /reference/api/v1/branches/{branchCode}",
                 "reference-data-service|REST_IN:GET /reference/api/v1/currencies/{currencyCode}"
@@ -142,7 +142,7 @@
             "team": "Client Data",
             "description": "Client master data: identity documents, contacts and segment",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.910997Z",
+            "lastSeen": "2026-12-20T11:16:35.938530417Z",
             "hub": false,
             "callers": [
                 "enrichment-service",
@@ -153,7 +153,7 @@
             "swaggerUrl": "http://localhost:18084/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:03:01Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}",
                 "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}/contacts",
@@ -187,7 +187,7 @@
             "team": "Client Data",
             "description": "Enriches new applications with client profile and reference data",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911215Z",
+            "lastSeen": "2026-12-20T11:16:35.938678875Z",
             "hub": false,
             "callers": [],
             "callees": [
@@ -200,7 +200,7 @@
             "swaggerUrl": "http://localhost:18085/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "enrichment-service|REST_OUT:ApplicationClient#getApplication",
                 "enrichment-service|REST_OUT:ClientProfileClient#search",
@@ -232,7 +232,7 @@
             "team": "Risk",
             "description": "Scores enriched applications and decides on the credit limit",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911247Z",
+            "lastSeen": "2026-12-20T11:16:35.938893792Z",
             "hub": false,
             "callers": [],
             "callees": [
@@ -245,7 +245,7 @@
             "swaggerUrl": "http://localhost:18086/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "scoring-service|REST_OUT:CreditBureauClient#requestReport",
                 "scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
@@ -276,7 +276,7 @@
             "team": "Cards Core",
             "description": "Opens card accounts for approved applications and manages card status",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911249Z",
+            "lastSeen": "2026-12-20T11:16:35.939174625Z",
             "hub": false,
             "callers": [
                 "embossing-service"
@@ -290,7 +290,7 @@
             "swaggerUrl": "http://localhost:18087/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:03:47Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "card-account-service|REST_IN:GET /api/v1/cards/{cardId}",
                 "card-account-service|REST_IN:GET /api/v1/cards/{cardId}/emboss-data",
@@ -327,7 +327,7 @@
             "team": "Card Production",
             "description": "Builds embossing files from opened card accounts",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911562Z",
+            "lastSeen": "2026-12-20T11:16:35.939964167Z",
             "hub": false,
             "callers": [
                 "card-production-service"
@@ -341,7 +341,7 @@
             "swaggerUrl": "http://localhost:18088/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "embossing-service|REST_IN:GET /api/v1/emboss-batches/{batchId}",
                 "embossing-service|REST_IN:POST /internal/admin/emboss-batches/{batchId}/regenerate",
@@ -375,7 +375,7 @@
             "team": "Card Production",
             "description": "Orders plastic from the vendor and tracks production",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911356Z",
+            "lastSeen": "2026-12-20T11:16:35.940254958Z",
             "hub": false,
             "callers": [],
             "callees": [
@@ -388,7 +388,7 @@
             "swaggerUrl": "http://localhost:18089/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:26Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:47Z",
             "operations": [
                 "card-production-service|REST_OUT:EmbossingClient#getBatch",
                 "card-production-service|REST_OUT:PlasticVendorClient#getOrderStatus",
@@ -422,7 +422,7 @@
             "team": "Communications",
             "description": "Notifies clients about their application and card",
             "status": "UP",
-            "lastSeen": "2026-12-19T01:38:20.911384Z",
+            "lastSeen": "2026-12-20T11:16:35.940311042Z",
             "hub": false,
             "callers": [],
             "callees": [
@@ -432,7 +432,7 @@
             "swaggerUrl": "http://localhost:18090/swagger-ui.html",
             "contextPath": "",
             "libraryVersion": "0.1.0",
-            "descriptorGeneratedAt": "2026-12-18T21:02:27Z",
+            "descriptorGeneratedAt": "2026-12-20T11:14:48Z",
             "operations": [
                 "notification-service|REST_OUT:ClientProfileClient#getContacts",
                 "notification-service|KAFKA_IN:NotificationListeners#onCardStatus",
@@ -645,7 +645,7 @@
             "service": "application-service",
             "operationId": "KAFKA_IN:ApplicationStatusListener#onDecision",
             "kind": "KAFKA_IN",
-            "label": "on card.decision.made",
+            "label": "из card.decision.made",
             "description": "Records the scoring decision on the application",
             "technical": false,
             "entry": true,
@@ -676,7 +676,7 @@
             "service": "application-service",
             "operationId": "KAFKA_IN:ApplicationStatusListener#onProductionStatus",
             "kind": "KAFKA_IN",
-            "label": "on pattern card\\.production\\..*",
+            "label": "по шаблону card\\.production\\..*",
             "description": "Shows card production progress to the client",
             "technical": false,
             "entry": true,
@@ -703,7 +703,7 @@
             "service": "application-service",
             "operationId": "KAFKA_OUT:ApplicationEventPublisher#publishSubmitted:card.application.submitted",
             "kind": "KAFKA_OUT",
-            "label": "publish card.application.submitted",
+            "label": "в card.application.submitted",
             "description": "Announces a new application so it gets enriched and scored",
             "technical": false,
             "entry": false,
@@ -1031,7 +1031,7 @@
             "service": "client-profile-service",
             "operationId": "KAFKA_OUT:ProfileEventsPublisher#profileUpdated:client.profile.updated",
             "kind": "KAFKA_OUT",
-            "label": "publish client.profile.updated",
+            "label": "в client.profile.updated",
             "description": "Tells whoever cares that a client profile changed",
             "technical": false,
             "entry": false,
@@ -1168,7 +1168,7 @@
             "service": "enrichment-service",
             "operationId": "KAFKA_IN:ApplicationSubmittedListener#onSubmitted",
             "kind": "KAFKA_IN",
-            "label": "on card.application.submitted",
+            "label": "из card.application.submitted",
             "description": "Enriches a new application with client and reference data",
             "technical": false,
             "entry": true,
@@ -1204,7 +1204,7 @@
             "service": "enrichment-service",
             "operationId": "KAFKA_OUT:EnrichedApplicationPublisher#publish:card.application.enriched",
             "kind": "KAFKA_OUT",
-            "label": "publish card.application.enriched",
+            "label": "в card.application.enriched",
             "description": "Hands the enriched application to scoring",
             "technical": false,
             "entry": false,
@@ -1306,7 +1306,7 @@
             "service": "scoring-service",
             "operationId": "KAFKA_IN:EnrichedApplicationListener#onEnriched",
             "kind": "KAFKA_IN",
-            "label": "on card.application.enriched",
+            "label": "из card.application.enriched",
             "description": "Scores the application",
             "technical": false,
             "entry": true,
@@ -1338,7 +1338,7 @@
             "service": "scoring-service",
             "operationId": "KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
             "kind": "KAFKA_OUT",
-            "label": "publish card.decision.made",
+            "label": "в card.decision.made",
             "description": "Announces the decision",
             "technical": false,
             "entry": false,
@@ -1514,7 +1514,7 @@
             "service": "card-account-service",
             "operationId": "KAFKA_IN:DecisionListener#onDecision",
             "kind": "KAFKA_IN",
-            "label": "on card.decision.made",
+            "label": "из card.decision.made",
             "description": "Opens a card account for an approved application",
             "technical": false,
             "entry": true,
@@ -1549,7 +1549,7 @@
             "service": "card-account-service",
             "operationId": "KAFKA_OUT:AccountEventsPublisher#accountOpened:card.account.opened",
             "kind": "KAFKA_OUT",
-            "label": "publish card.account.opened",
+            "label": "в card.account.opened",
             "description": "Announces the new account so the card gets embossed",
             "technical": false,
             "entry": false,
@@ -1574,7 +1574,7 @@
             "service": "card-account-service",
             "operationId": "KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "kind": "KAFKA_OUT",
-            "label": "publish (unresolved topic)",
+            "label": "в (топик не определён)",
             "description": "Writes the card audit trail of the region",
             "technical": false,
             "entry": false,
@@ -1599,7 +1599,7 @@
             "service": "card-account-service",
             "operationId": "KAFKA_OUT:CardStatusPublisher#statusChanged:card.status.changed",
             "kind": "KAFKA_OUT",
-            "label": "publish card.status.changed",
+            "label": "в card.status.changed",
             "description": "Announces a card status change",
             "technical": false,
             "entry": false,
@@ -1773,7 +1773,7 @@
             "service": "embossing-service",
             "operationId": "KAFKA_IN:AccountOpenedListener#onAccountOpened",
             "kind": "KAFKA_IN",
-            "label": "on card.account.opened",
+            "label": "из card.account.opened",
             "description": "Queues the new card for tonight's embossing batch",
             "technical": false,
             "entry": true,
@@ -1804,7 +1804,7 @@
             "service": "embossing-service",
             "operationId": "KAFKA_OUT:EmbossFilePublisher#publish:card.emboss.file-ready",
             "kind": "KAFKA_OUT",
-            "label": "publish card.emboss.file-ready",
+            "label": "в card.emboss.file-ready",
             "description": "Tells card production that an embossing file is ready",
             "technical": false,
             "entry": false,
@@ -2007,7 +2007,7 @@
             "service": "card-production-service",
             "operationId": "KAFKA_IN:EmbossFileReadyListener#onEmbossFileReady",
             "kind": "KAFKA_IN",
-            "label": "on card.emboss.file-ready",
+            "label": "из card.emboss.file-ready",
             "description": "Orders plastic for a new embossing file",
             "technical": false,
             "entry": true,
@@ -2042,7 +2042,7 @@
             "service": "card-production-service",
             "operationId": "KAFKA_OUT:ProductionStatusPublisher#statusChanged:card.production.status-changed",
             "kind": "KAFKA_OUT",
-            "label": "publish card.production.status-changed",
+            "label": "в card.production.status-changed",
             "description": "Announces production progress",
             "technical": false,
             "entry": false,
@@ -2068,7 +2068,7 @@
             "service": "card-production-service",
             "operationId": "SCHEDULED:VendorStatusPoller#pollVendorStatuses",
             "kind": "SCHEDULED",
-            "label": "every PT5M",
+            "label": "раз в 5 мин",
             "description": "Polls the vendor for the status of open orders",
             "technical": false,
             "entry": true,
@@ -2127,7 +2127,7 @@
             "service": "notification-service",
             "operationId": "KAFKA_IN:NotificationListeners#onCardStatus",
             "kind": "KAFKA_IN",
-            "label": "on card.status.changed",
+            "label": "из card.status.changed",
             "description": "Confirms a card status change to the client",
             "technical": false,
             "entry": true,
@@ -2161,7 +2161,7 @@
             "service": "notification-service",
             "operationId": "KAFKA_IN:NotificationListeners#onContactsChanged",
             "kind": "KAFKA_IN",
-            "label": "on client.contacts.changed",
+            "label": "из client.contacts.changed",
             "description": "Confirms new contact details to the client",
             "technical": false,
             "entry": true,
@@ -2195,7 +2195,7 @@
             "service": "notification-service",
             "operationId": "KAFKA_IN:NotificationListeners#onDecision",
             "kind": "KAFKA_IN",
-            "label": "on card.decision.made",
+            "label": "из card.decision.made",
             "description": "Tells the client about the decision on their application",
             "technical": false,
             "entry": true,
@@ -2231,7 +2231,7 @@
             "service": "notification-service",
             "operationId": "KAFKA_IN:NotificationListeners#onProductionStatus",
             "kind": "KAFKA_IN",
-            "label": "on card.production.status-changed",
+            "label": "из card.production.status-changed",
             "description": "Tells the client their card is on its way",
             "technical": false,
             "entry": true,
@@ -2265,7 +2265,7 @@
             "service": "notification-service",
             "operationId": "KAFKA_OUT:NotificationSentPublisher#published:client.notification.sent",
             "kind": "KAFKA_OUT",
-            "label": "publish client.notification.sent",
+            "label": "в client.notification.sent",
             "description": "Records that a client was notified",
             "technical": false,
             "entry": false,
@@ -2477,7 +2477,7 @@
             "type": "MISSING_ENDPOINT",
             "label": "GET /reference/api/v1/branches/{branchCode}/delivery-address",
             "service": "reference-data-service",
-            "detail": "reference-data-service has no endpoint GET /reference/api/v1/branches/{branchCode}/delivery-address",
+            "detail": "У reference-data-service нет эндпоинта GET /reference/api/v1/branches/{branchCode}/delivery-address",
             "callers": [
                 "card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress"
             ],
@@ -2491,9 +2491,9 @@
         {
             "id": "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "type": "UNRESOLVED_TOPIC",
-            "label": "unresolved topic",
+            "label": "топик не определён",
             "service": "card-account-service",
-            "detail": "The topic of this send is computed at runtime (com.demo.cards.account.audit.CardAuditPublisher#publish:19)",
+            "detail": "Топик этой отправки вычисляется во время выполнения (com.demo.cards.account.audit.CardAuditPublisher#publish:19)",
             "callers": [
                 "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1"
             ],
@@ -2507,7 +2507,7 @@
     ],
     "channels": {
         "id": "channels",
-        "name": "Channels (web & mobile)",
+        "name": "Каналы (веб и мобильное приложение)",
         "endpoints": [
             "application-service|REST_IN:GET /ui/api/v1/card-applications/{applicationId}",
             "application-service|REST_IN:POST /ui/api/v1/card-applications",
@@ -2636,7 +2636,7 @@
             "fromService": "card-account-service",
             "writer": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "ghost": "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
-            "label": "unresolved topic",
+            "label": "топик не определён",
             "status": "UNRESOLVED",
             "audience": "INTERNAL",
             "technical": false,
@@ -3151,7 +3151,7 @@
                         "path": "clientPhone",
                         "problem": "MISSING_FIELD",
                         "severity": "WARN",
-                        "message": "notification-service reads clientPhone, but scoring-service never sends it.",
+                        "message": "notification-service читает поле clientPhone, но scoring-service его никогда не отправляет.",
                         "writer": {
                             "service": "scoring-service",
                             "schema": "DecisionEvent"
@@ -4070,7 +4070,7 @@
                         "path": "maxCreditLimit",
                         "problem": "MISSING_FIELD",
                         "severity": "ERROR",
-                        "message": "scoring-service requires maxCreditLimit, but product-catalog-service doesn't send it.",
+                        "message": "scoring-service требует поле maxCreditLimit, но product-catalog-service его не отправляет.",
                         "writer": {
                             "service": "product-catalog-service",
                             "schema": "ProductModel"
@@ -4137,7 +4137,7 @@
             "id": "CONTRACT_MISMATCH:rest:scoring-service|REST_OUT:ProductCatalogClient#getProductLimits->product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}",
             "code": "CONTRACT_MISMATCH",
             "severity": "ERROR",
-            "message": "Contract mismatch on GET /api/v1/product-models/{productCode} (scoring-service \u2192 product-catalog-service): response \u2014 scoring-service requires maxCreditLimit, but product-catalog-service doesn't send it.",
+            "message": "Связь GET /api/v1/product-models/{productCode} (scoring-service → product-catalog-service), в ответе: scoring-service требует поле maxCreditLimit, но product-catalog-service его не отправляет.",
             "source": "SERVER",
             "service": "scoring-service",
             "subjects": [
@@ -4145,13 +4145,13 @@
                 "scoring-service|REST_OUT:ProductCatalogClient#getProductLimits",
                 "product-catalog-service|REST_IN:GET /api/v1/product-models/{productCode}"
             ],
-            "hint": "Align the DTOs on both sides; the drawer shows the field-by-field diff."
+            "hint": "Согласуйте DTO на обеих сторонах; сравнение по полям — в боковой панели."
         },
         {
             "id": "ENDPOINT_NOT_FOUND:rest:card-production-service|REST_OUT:ReferenceDataClient#getDeliveryAddress->ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address",
             "code": "ENDPOINT_NOT_FOUND",
             "severity": "ERROR",
-            "message": "card-production-service calls GET /reference/api/v1/branches/{branchCode}/delivery-address on reference-data-service, but reference-data-service has no such endpoint.",
+            "message": "card-production-service вызывает GET /reference/api/v1/branches/{branchCode}/delivery-address у reference-data-service, но такого эндпоинта у reference-data-service нет.",
             "source": "SERVER",
             "service": "card-production-service",
             "subjects": [
@@ -4160,13 +4160,13 @@
                 "ghost:endpoint:reference-data-service|GET /reference/api/v1/branches/{branchCode}/delivery-address"
             ],
             "location": "com.demo.cards.production.client.ReferenceDataClient#getDeliveryAddress",
-            "hint": "Fix the path in the Feign client, or add the endpoint to reference-data-service."
+            "hint": "Исправьте путь в Feign-клиенте или добавьте эндпоинт в reference-data-service."
         },
         {
             "id": "CONTRACT_MISMATCH:kafka:scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made->notification-service|KAFKA_IN:NotificationListeners#onDecision@card.decision.made",
             "code": "CONTRACT_MISMATCH",
             "severity": "WARN",
-            "message": "Contract mismatch on card.decision.made (scoring-service \u2192 notification-service): payload \u2014 notification-service reads clientPhone, but scoring-service never sends it.",
+            "message": "Связь card.decision.made (scoring-service → notification-service), в сообщении: notification-service читает поле clientPhone, но scoring-service его никогда не отправляет.",
             "source": "SERVER",
             "service": "scoring-service",
             "subjects": [
@@ -4174,24 +4174,24 @@
                 "scoring-service|KAFKA_OUT:DecisionPublisher#publish:card.decision.made",
                 "notification-service|KAFKA_IN:NotificationListeners#onDecision"
             ],
-            "hint": "Align the DTOs on both sides; the drawer shows the field-by-field diff."
+            "hint": "Согласуйте DTO на обеих сторонах; сравнение по полям — в боковой панели."
         },
         {
             "id": "NO_PRODUCER:topic:client.contacts.changed",
             "code": "NO_PRODUCER",
             "severity": "WARN",
-            "message": "Topic client.contacts.changed is consumed by notification-service, but no known service produces it.",
+            "message": "Топик client.contacts.changed читает notification-service, но ни один известный сервис в него не пишет.",
             "source": "SERVER",
             "subjects": [
                 "topic:client.contacts.changed"
             ],
-            "hint": "Add the producing service to the map, or check the topic name."
+            "hint": "Добавьте на карту сервис, который пишет в этот топик, или проверьте имя топика."
         },
         {
             "id": "SENSITIVE_TO_EXTERNAL:rest:scoring-service|REST_OUT:CreditBureauClient#requestReport->ext:api.credit-bureau.example",
             "code": "SENSITIVE_TO_EXTERNAL",
             "severity": "WARN",
-            "message": "scoring-service sends sensitive data to the external system credit-bureau (POST /v2/credit-reports): passportNumber, fullName, birthDate.",
+            "message": "scoring-service отправляет чувствительные данные во внешнюю систему credit-bureau (POST /v2/credit-reports): passportNumber, fullName, birthDate.",
             "source": "SERVER",
             "service": "scoring-service",
             "subjects": [
@@ -4199,13 +4199,13 @@
                 "scoring-service|REST_OUT:CreditBureauClient#requestReport",
                 "ext:api.credit-bureau.example"
             ],
-            "hint": "Check that this transfer is allowed and minimal; send only what the external system needs."
+            "hint": "Проверьте, что такая передача разрешена и минимальна: отправляйте только то, что действительно нужно внешней системе."
         },
         {
             "id": "UNRESOLVED_TOPIC:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "code": "UNRESOLVED_TOPIC",
             "severity": "WARN",
-            "message": "The topic is built at runtime (string concatenation). Declare it with @IntegrationInfo(topic = \"...\").",
+            "message": "Топик собирается во время выполнения (конкатенация строк). Укажите его через @IntegrationInfo(topic = \"...\").",
             "source": "LIBRARY",
             "service": "card-account-service",
             "subjects": [
@@ -4213,13 +4213,13 @@
                 "ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1"
             ],
             "location": "com.demo.cards.account.audit.CardAuditPublisher#publish:19",
-            "hint": "Declare the topic with @IntegrationInfo(topic = \"...\") on the sending method."
+            "hint": "Укажите топик через @IntegrationInfo(topic = \"...\") на методе отправки."
         },
         {
             "id": "NO_CONSUMER:topic:client.notification.sent",
             "code": "NO_CONSUMER",
             "severity": "INFO",
-            "message": "Topic client.notification.sent is produced by notification-service, but nobody in the map consumes it.",
+            "message": "В топик client.notification.sent пишет notification-service, но на карте его никто не читает.",
             "source": "SERVER",
             "subjects": [
                 "topic:client.notification.sent"
@@ -4229,7 +4229,7 @@
             "id": "NO_CONSUMER:topic:client.profile.updated",
             "code": "NO_CONSUMER",
             "severity": "INFO",
-            "message": "Topic client.profile.updated is produced by client-profile-service, but nobody in the map consumes it.",
+            "message": "В топик client.profile.updated пишет client-profile-service, но на карте его никто не читает.",
             "source": "SERVER",
             "subjects": [
                 "topic:client.profile.updated"
@@ -4239,60 +4239,60 @@
             "id": "NO_KNOWN_CALLER:card-account-service|REST_IN:GET /api/v1/cards/{cardId}",
             "code": "NO_KNOWN_CALLER",
             "severity": "INFO",
-            "message": "Nobody in the map calls GET /api/v1/cards/{cardId} on card-account-service.",
+            "message": "На карте никто не вызывает GET /api/v1/cards/{cardId} у card-account-service.",
             "source": "SERVER",
             "service": "card-account-service",
             "subjects": [
                 "card-account-service|REST_IN:GET /api/v1/cards/{cardId}"
             ],
             "location": "com.demo.cards.account.web.CardController#get",
-            "hint": "It may be called from outside the map, or be unused."
+            "hint": "Возможно, его вызывают извне карты или он не используется."
         },
         {
             "id": "NO_KNOWN_CALLER:client-profile-service|REST_IN:GET /api/v1/clients/{clientId}",
             "code": "NO_KNOWN_CALLER",
             "severity": "INFO",
-            "message": "Nobody in the map calls GET /api/v1/clients/{clientId} on client-profile-service.",
+            "message": "На карте никто не вызывает GET /api/v1/clients/{clientId} у client-profile-service.",
             "source": "SERVER",
             "service": "client-profile-service",
             "subjects": [
                 "client-profile-service|REST_IN:GET /api/v1/clients/{clientId}"
             ],
             "location": "com.demo.cards.clientprofile.web.ClientController#get",
-            "hint": "It may be called from outside the map, or be unused."
+            "hint": "Возможно, его вызывают извне карты или он не используется."
         },
         {
             "id": "NO_KNOWN_CALLER:client-profile-service|REST_IN:PUT /api/v1/clients/{clientId}",
             "code": "NO_KNOWN_CALLER",
             "severity": "INFO",
-            "message": "Nobody in the map calls PUT /api/v1/clients/{clientId} on client-profile-service.",
+            "message": "На карте никто не вызывает PUT /api/v1/clients/{clientId} у client-profile-service.",
             "source": "SERVER",
             "service": "client-profile-service",
             "subjects": [
                 "client-profile-service|REST_IN:PUT /api/v1/clients/{clientId}"
             ],
             "location": "com.demo.cards.clientprofile.web.ClientController#update",
-            "hint": "It may be called from outside the map, or be unused."
+            "hint": "Возможно, его вызывают извне карты или он не используется."
         },
         {
             "id": "NO_KNOWN_CALLER:product-catalog-service|REST_IN:GET /api/v1/product-models",
             "code": "NO_KNOWN_CALLER",
             "severity": "INFO",
-            "message": "Nobody in the map calls GET /api/v1/product-models on product-catalog-service.",
+            "message": "На карте никто не вызывает GET /api/v1/product-models у product-catalog-service.",
             "source": "SERVER",
             "service": "product-catalog-service",
             "subjects": [
                 "product-catalog-service|REST_IN:GET /api/v1/product-models"
             ],
             "location": "com.demo.cards.catalog.web.ProductModelController#list",
-            "hint": "It may be called from outside the map, or be unused."
+            "hint": "Возможно, его вызывают извне карты или он не используется."
         }
     ],
     "presets": [
         {
             "id": "card-issue",
-            "name": "Card issue: from application to plastic",
-            "description": "A client applies in the app; the application is enriched and scored, the card account is opened, embossed and produced, and the client is notified.",
+            "name": "Выпуск карты: от заявки до пластика",
+            "description": "Клиент подаёт заявку в приложении; заявку обогащают и скорят, открывают карточный счёт, карту эмбоссируют и выпускают, клиент получает уведомление.",
             "entry": {
                 "service": "application-service",
                 "method": "POST",
@@ -4303,7 +4303,7 @@
         },
         {
             "id": "card-block",
-            "name": "Card block from the mobile app",
+            "name": "Блокировка карты из мобильного приложения",
             "entry": {
                 "service": "card-account-service",
                 "method": "POST",
@@ -4314,7 +4314,7 @@
         },
         {
             "id": "emboss-production",
-            "name": "Embossing and production",
+            "name": "Эмбоссирование и выпуск",
             "entry": {
                 "topic": "card.account.opened"
             },
@@ -6238,5 +6238,7 @@
             "SENSITIVE_TO_EXTERNAL": 1,
             "UNRESOLVED_TOPIC": 1
         }
-    }
+    },
+    "mode": "LIVE",
+    "title": "Карточный процесс"
 }

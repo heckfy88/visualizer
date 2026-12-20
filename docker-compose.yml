@@ -1,7 +1,7 @@
-# Integration Map demo: Kafka, 10 card-process services and the map server.
-#   docker compose up -d --build                     then open http://localhost:8090
-#   docker compose --profile tools run --rm verify   checks the map against scripts/expected-demo.json
-#   docker compose down                              stops everything (add -v to forget saved descriptors)
+# Демо карты интеграций: Kafka, 10 сервисов карточного процесса и сервер карты.
+#   docker compose up -d --build                     затем откройте http://localhost:8090
+#   docker compose --profile tools run --rm verify   сверяет карту с scripts/expected-demo.json
+#   docker compose down                              останавливает всё (с -v — удаляет и сохранённые дескрипторы)
 name: integration-map
 
 x-build-args: &build-args

@@ -12,7 +12,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { LinkStatus, OperationKind, Severity } from '../../api/types';
+import type { AriaLabelConfig } from '@xyflow/react';
+import type { ContractFinding, IssueCode, LinkStatus, OperationKind, Part, ResolvedBy, Severity } from '../../api/types';
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
@@ -20,37 +21,43 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
 
 // ------------------------------------------------------------------ statuses
 
-export const STATUS_META: Record<LinkStatus, { label: string; icon: LucideIcon; text: string; bg: string; ring: string }> = {
+/** label: short badge text; title: the full name (tooltips, screen readers). */
+export const STATUS_META: Record<LinkStatus, { label: string; title: string; icon: LucideIcon; text: string; bg: string; ring: string }> = {
   OK: {
     label: 'OK',
+    title: 'Связь в порядке',
     icon: CircleCheck,
     text: 'text-slate-600 dark:text-slate-300',
     bg: 'bg-slate-100 dark:bg-slate-800',
     ring: 'ring-slate-200 dark:ring-slate-700',
   },
   MISMATCH: {
-    label: 'Contract mismatch',
+    label: 'Расхождение',
+    title: 'Расхождение контракта',
     icon: TriangleAlert,
     text: 'text-amber-700 dark:text-amber-300',
     bg: 'bg-amber-50 dark:bg-amber-400/10',
     ring: 'ring-amber-200 dark:ring-amber-400/30',
   },
   BROKEN: {
-    label: 'Missing endpoint',
+    label: 'Нет эндпоинта',
+    title: 'Нет такого эндпоинта',
     icon: CircleSlash,
     text: 'text-red-700 dark:text-red-300',
     bg: 'bg-red-50 dark:bg-red-400/10',
     ring: 'ring-red-200 dark:ring-red-400/30',
   },
   UNRESOLVED: {
-    label: 'Unresolved',
+    label: 'Не определено',
+    title: 'URL или топик не определён',
     icon: CircleDashed,
     text: 'text-red-700 dark:text-red-300',
     bg: 'bg-red-50 dark:bg-red-400/10',
     ring: 'ring-red-200 dark:ring-red-400/30',
   },
   EXTERNAL: {
-    label: 'External',
+    label: 'Внешняя',
+    title: 'Вызов внешней системы',
     icon: Globe,
     text: 'text-zinc-600 dark:text-zinc-300',
     bg: 'bg-zinc-100 dark:bg-zinc-800',
@@ -77,17 +84,17 @@ export function StatusBadge({ status, compact = false, label }: { status: LinkSt
         meta.bg,
         meta.ring,
       )}
-      title={meta.label}
+      title={meta.title}
     >
       <Icon className="size-3 shrink-0" aria-hidden />
-      {compact ? null : label ?? meta.label}
+      {compact ? <span className="sr-only">{meta.title}</span> : label ?? meta.label}
     </span>
   );
 }
 
 export const SEVERITY_META: Record<Severity, { label: string; icon: LucideIcon; text: string; bg: string; ring: string; dot: string }> = {
   ERROR: {
-    label: 'Error',
+    label: 'Ошибка',
     icon: OctagonAlert,
     text: 'text-red-700 dark:text-red-300',
     bg: 'bg-red-50 dark:bg-red-400/10',
@@ -95,7 +102,7 @@ export const SEVERITY_META: Record<Severity, { label: string; icon: LucideIcon; 
     dot: 'bg-red-600 dark:bg-red-400',
   },
   WARN: {
-    label: 'Warning',
+    label: 'Предупреждение',
     icon: TriangleAlert,
     text: 'text-amber-700 dark:text-amber-300',
     bg: 'bg-amber-50 dark:bg-amber-400/10',
@@ -103,7 +110,7 @@ export const SEVERITY_META: Record<Severity, { label: string; icon: LucideIcon; 
     dot: 'bg-amber-500 dark:bg-amber-400',
   },
   INFO: {
-    label: 'Info',
+    label: 'Инфо',
     icon: Info,
     text: 'text-slate-600 dark:text-slate-300',
     bg: 'bg-slate-100 dark:bg-slate-800',
@@ -137,7 +144,7 @@ export function SeverityBadge({ severity, count, label }: { severity: Severity; 
   );
 }
 
-export function SensitiveBadge({ label = 'Sensitive data' }: { label?: string }) {
+export function SensitiveBadge({ label = 'Чувствительные данные' }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-violet-700 ring-1 ring-violet-200 ring-inset dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/30">
       <ShieldAlert className="size-3" aria-hidden />
@@ -149,11 +156,73 @@ export function SensitiveBadge({ label = 'Sensitive data' }: { label?: string })
 // ------------------------------------------------------------------ operation kinds
 
 export const KIND_LABEL: Record<OperationKind, string> = {
-  REST_IN: 'Endpoint',
-  REST_OUT: 'Call',
-  KAFKA_IN: 'Consumes',
-  KAFKA_OUT: 'Publishes',
-  SCHEDULED: 'Scheduled job',
+  REST_IN: 'Эндпоинт',
+  REST_OUT: 'Вызов',
+  KAFKA_IN: 'Читает топик',
+  KAFKA_OUT: 'Пишет в топик',
+  SCHEDULED: 'Задача по расписанию',
+};
+
+/** Titles of issue codes (the code itself stays in the API and in tooltips). */
+export const ISSUE_LABEL: Record<IssueCode, string> = {
+  ENDPOINT_NOT_FOUND: 'Эндпоинт не найден',
+  CONTRACT_MISMATCH: 'Расхождение контракта',
+  NO_PRODUCER: 'Никто не пишет в топик',
+  NO_CONSUMER: 'Никто не читает топик',
+  SENSITIVE_TO_EXTERNAL: 'Чувствительные данные во внешнюю систему',
+  NO_KNOWN_CALLER: 'Никто не вызывает',
+  SERVICE_UNREACHABLE: 'Сервис недоступен',
+  UNRESOLVED_TOPIC: 'Топик не определён',
+  UNRESOLVED_URL: 'URL не определён',
+  ANNOTATION_MISMATCH: 'Аннотация расходится с кодом',
+  UNKNOWN_PAYLOAD: 'Неизвестный формат сообщения',
+  TRIGGERS_INCOMPLETE: 'Неполные данные о вызовах',
+  SCAN_FAILED: 'Ошибка сканирования',
+};
+
+export function issueLabel(code: string): string {
+  return ISSUE_LABEL[code as IssueCode] ?? code.replace(/_/g, ' ');
+}
+
+export const PROBLEM_LABEL: Record<ContractFinding['problem'], string> = {
+  MISSING_FIELD: 'нет поля',
+  TYPE_MISMATCH: 'другой тип',
+  UNKNOWN_ENUM_VALUES: 'неизвестные значения',
+};
+
+export const PART_LABEL: Record<Part, string> = {
+  REQUEST: 'запрос',
+  RESPONSE: 'ответ',
+  PAYLOAD: 'сообщение',
+  PARAM: 'параметр',
+};
+
+/** How a send's topic was found. */
+export const RESOLVED_BY_LABEL: Record<ResolvedBy, string> = {
+  CONSTANT: 'константа в коде',
+  BEAN_FIELD: 'поле бина (@Value)',
+  CONFIG_PROPERTIES: '@ConfigurationProperties',
+  STATIC_FIELD: 'статическое поле',
+  ANNOTATION: '@IntegrationInfo',
+  UNRESOLVED: 'не определён',
+};
+
+/** Where a REST parameter goes. */
+export const PARAM_IN_LABEL: Record<string, string> = { path: 'в пути', query: 'query', header: 'заголовок', cookie: 'cookie' };
+
+/** Russian labels for the React Flow controls and minimap. */
+export const FLOW_ARIA_LABELS: Partial<AriaLabelConfig> = {
+  'node.a11yDescription.default': 'Нажмите Enter или пробел, чтобы открыть подробности.',
+  'node.a11yDescription.keyboardDisabled': 'Нажмите Enter или пробел, чтобы открыть подробности.',
+  'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) => `Узел сдвинут: ${direction}. Новая позиция: x ${x}, y ${y}`,
+  'edge.a11yDescription.default': 'Нажмите Enter или пробел, чтобы выбрать связь.',
+  'controls.ariaLabel': 'Управление',
+  'controls.interactive.ariaLabel': 'Переключить интерактивность',
+  'handle.ariaLabel': 'Точка соединения',
+  'controls.zoomIn.ariaLabel': 'Приблизить',
+  'controls.zoomOut.ariaLabel': 'Отдалить',
+  'controls.fitView.ariaLabel': 'Показать всё',
+  'minimap.ariaLabel': 'Мини-карта',
 };
 
 const METHOD_STYLE: Record<string, string> = {
@@ -180,7 +249,7 @@ export function MethodBadge({ method }: { method: string }) {
 export function KindBadge({ kind, method }: { kind: OperationKind; method?: string }) {
   if ((kind === 'REST_IN' || kind === 'REST_OUT') && method) return <MethodBadge method={method} />;
   const Icon = kind === 'SCHEDULED' ? Clock : Radio;
-  const label = kind === 'KAFKA_IN' ? 'consume' : kind === 'KAFKA_OUT' ? 'publish' : 'job';
+  const label = kind === 'KAFKA_IN' ? 'читает' : kind === 'KAFKA_OUT' ? 'пишет' : 'задача';
   return (
     <span className="inline-flex min-w-[2.6rem] items-center justify-center gap-0.5 rounded bg-slate-100 px-1 py-px font-mono text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 ring-inset dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
       <Icon className="size-2.5" aria-hidden />

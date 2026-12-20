@@ -82,7 +82,7 @@ public final class TraceEngine {
             String name = from.substring("topic:".length());
             TopicNode topic = graph.topic(name);
             if (topic == null) {
-                throw new IllegalArgumentException("No topic " + name + " in the map");
+                throw new IllegalArgumentException("Топика " + name + " нет на карте");
             }
             title = name;
             nodes.put(from, new Node(from, "TOPIC", 0, null, null, false));
@@ -95,7 +95,7 @@ public final class TraceEngine {
         } else {
             OperationNode op = graph.operation(from);
             if (op == null) {
-                throw new IllegalArgumentException("No operation " + from + " in the map");
+                throw new IllegalArgumentException("Операции " + from + " нет на карте");
             }
             title = op.label();
             entryService = op.service();
@@ -247,14 +247,14 @@ public final class TraceEngine {
 
     private boolean roomFor(Node from, int step) {
         if (step > MAX_STEPS) {
-            truncatedReason = "Stopped after " + MAX_STEPS + " steps.";
+            truncatedReason = "Остановлено после " + MAX_STEPS + " шагов.";
             if (from != null) {
                 from.truncated = true;
             }
             return false;
         }
         if (nodes.size() >= MAX_NODES) {
-            truncatedReason = "Stopped at " + MAX_NODES + " nodes.";
+            truncatedReason = "Остановлено на " + MAX_NODES + " узлах.";
             if (from != null) {
                 from.truncated = true;
             }

@@ -31,7 +31,7 @@ public class ScheduledCollector implements OperationCollector, Ordered {
 
     @Override
     public String name() {
-        return "Scheduling";
+        return "@Scheduled";
     }
 
     @Override

@@ -80,10 +80,10 @@ function Shell() {
     main = loading ? null : (
       <EmptyState
         icon={<ServerOff className="size-5" />}
-        title="Can't reach the integration map server"
-        action={<Button onClick={() => void reload()}>Try again</Button>}
+        title="Не удаётся связаться с сервером карты интеграций"
+        action={<Button onClick={() => void reload()}>Повторить</Button>}
       >
-        {error ?? 'No data yet.'} The UI keeps retrying every 30 seconds.
+        {error ?? 'Данных пока нет.'} Интерфейс повторяет попытку каждые 30 секунд.
       </EmptyState>
     );
   }
@@ -91,7 +91,7 @@ function Shell() {
   return (
     <div className="flex h-full flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
-        Skip to content
+        Перейти к содержимому
       </a>
       <TopBar onSearch={() => setSearchOpen(true)} theme={theme} onTheme={theme.cycle} />
       <Banners />
@@ -110,7 +110,7 @@ function Shell() {
         {showDrawer || showIssues ? (
           <aside
             className="w-[420px] shrink-0 overflow-y-auto border-l border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0f141d]"
-            aria-label={showDrawer ? 'Details' : 'Issues'}
+            aria-label={showDrawer ? 'Подробности' : 'Проблемы'}
           >
             {showDrawer && index ? (
               <Drawer

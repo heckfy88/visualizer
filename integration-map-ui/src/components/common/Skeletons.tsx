@@ -9,7 +9,7 @@ export function CanvasSkeleton() {
     [110],
   ];
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[var(--canvas-bg)]" aria-busy="true" aria-label="Loading the map">
+    <div className="relative h-full w-full overflow-hidden bg-[var(--canvas-bg)]" aria-busy="true" aria-label="Загрузка карты">
       {columns.map((rows, c) =>
         rows.map((top, r) => (
           <div key={`${c}-${r}`} className="absolute" style={{ left: 60 + c * 300, top: 80 + top }}>

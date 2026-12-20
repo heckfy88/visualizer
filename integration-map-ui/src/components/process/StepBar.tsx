@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Clock, Pause, Play, Radio } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Preset, TraceResponse } from '../../api/types';
-import { lowerFirst, trimDot } from '../../lib/format';
+import { lowerFirst, plural, trimDot } from '../../lib/format';
 import type { GraphIndex } from '../../lib/graphIndex';
 import { narrate, type Note } from '../../lib/narrative';
 import { useSelect } from '../../state/selection';
@@ -11,7 +11,7 @@ import { cx, IconButton, Kbd } from '../common/ui';
 function joinList(parts: ReactNode[]): ReactNode[] {
   const out: ReactNode[] = [];
   parts.forEach((part, i) => {
-    if (i > 0) out.push(i === parts.length - 1 ? ' and ' : ', ');
+    if (i > 0) out.push(i === parts.length - 1 ? ' и ' : ', ');
     out.push(part);
   });
   return out;
@@ -83,31 +83,31 @@ export function StepBar({
     <div className="flex shrink-0 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0f141d]">
       <div className="flex w-[232px] shrink-0 flex-col justify-center gap-2 border-r border-slate-200 px-3 py-3 dark:border-slate-800">
         <div className="flex items-center gap-1">
-          <IconButton label="Previous step (←)" onClick={() => onStep(step - 1)} disabled={step <= 0} className="disabled:opacity-30">
+          <IconButton label="Предыдущий шаг (←)" onClick={() => onStep(step - 1)} disabled={step <= 0} className="disabled:opacity-30">
             <ChevronLeft className="size-4" />
           </IconButton>
           <button
             type="button"
             onClick={onTogglePlay}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[13px] font-medium text-white shadow-sm hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950 dark:hover:bg-blue-400"
-            aria-label={playing ? 'Pause (space)' : 'Play (space)'}
-            title={playing ? 'Pause (space)' : 'Play (space)'}
+            aria-label={playing ? 'Пауза (пробел)' : 'Старт (пробел)'}
+            title={playing ? 'Пауза (пробел)' : 'Старт (пробел)'}
           >
             {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-            {playing ? 'Pause' : 'Play'}
+            {playing ? 'Пауза' : 'Старт'}
           </button>
-          <IconButton label="Next step (→)" onClick={() => onStep(step + 1)} disabled={step >= maxStep} className="disabled:opacity-30">
+          <IconButton label="Следующий шаг (→)" onClick={() => onStep(step + 1)} disabled={step >= maxStep} className="disabled:opacity-30">
             <ChevronRight className="size-4" />
           </IconButton>
         </div>
         <div className="flex items-center justify-between text-[12px] text-slate-500 dark:text-slate-400">
-          <span className="font-medium text-slate-700 dark:text-slate-200">{step === 0 ? 'Overview' : `Step ${step} of ${maxStep}`}</span>
+          <span className="font-medium text-slate-700 dark:text-slate-200">{step === 0 ? 'Обзор' : `Шаг ${step} из ${maxStep}`}</span>
           <span className="flex items-center gap-1">
             <Kbd>←</Kbd>
             <Kbd>→</Kbd>
           </span>
         </div>
-        <div className="flex gap-[3px]" role="group" aria-label="Steps">
+        <div className="flex gap-[3px]" role="group" aria-label="Шаги">
           {Array.from({ length: maxStep + 1 }, (_, s) => (
             <button
               key={s}
@@ -117,7 +117,7 @@ export function StepBar({
                 'h-1.5 flex-1 rounded-full transition-colors duration-200',
                 s === step ? 'bg-blue-600 dark:bg-blue-400' : s < step ? 'bg-blue-300 dark:bg-blue-400/40' : 'bg-slate-200 dark:bg-slate-700',
               )}
-              aria-label={s === 0 ? 'Overview' : `Step ${s}`}
+              aria-label={s === 0 ? 'Обзор' : `Шаг ${s}`}
               aria-current={s === step ? 'step' : undefined}
             />
           ))}
@@ -131,18 +131,19 @@ export function StepBar({
             </div>
             {preset?.description ? <p className="mt-0.5">{preset.description}</p> : null}
             <p className="mt-1 text-slate-500 dark:text-slate-400">
-              {maxStep} steps across {counts.services} services · {counts.activations} activations
-              {counts.externals ? ` · ${counts.externals} external system${counts.externals > 1 ? 's' : ''}` : ''}
-              {counts.ghosts ? ` · ${counts.ghosts} unresolved or missing` : ''}. Press <Kbd>→</Kbd> or Play to walk through it.
+              {plural(maxStep, 'шаг', 'шага', 'шагов')} · {plural(counts.services, 'сервис', 'сервиса', 'сервисов')} ·{' '}
+              {plural(counts.activations, 'активация', 'активации', 'активаций')}
+              {counts.externals ? ` · ${plural(counts.externals, 'внешняя система', 'внешние системы', 'внешних систем')}` : ''}
+              {counts.ghosts ? ` · не найдено или не определено: ${counts.ghosts}` : ''}. Нажмите <Kbd>→</Kbd> или «Старт», чтобы пройти по шагам.
             </p>
           </div>
         ) : items.length === 0 ? (
-          <p className="text-slate-500 dark:text-slate-400">Messages arrive at their topics in this step; their consumers act in the next one.</p>
+          <p className="text-slate-500 dark:text-slate-400">На этом шаге сообщения попадают в топики; читающие их сервисы сработают на следующем шаге.</p>
         ) : (
           <div className="space-y-1.5">
             {items.map((item) => (
               <p key={item.nodeId}>
-                <span className="mr-1 inline-flex items-center rounded bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Step {step}</span>
+                <span className="mr-1 inline-flex items-center rounded bg-slate-100 px-1.5 py-px text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Шаг {step}</span>
                 {link(`svc:${item.service}`, item.service)}
                 <span className="text-slate-400"> · </span>
                 {item.kind === 'KAFKA_IN' ? <Radio className="mr-0.5 inline size-3 text-slate-400" aria-hidden /> : null}
@@ -152,7 +153,7 @@ export function StepBar({
                 {item.cause ? <> {item.cause}</> : null}
                 {item.calls.length ? (
                   <>
-                    {' '}Calls{' '}
+                    {' '}Вызывает{' '}
                     {joinList(
                       item.calls.map((c) => (
                         <span key={c.name}>
@@ -166,7 +167,7 @@ export function StepBar({
                 ) : null}
                 {item.publishes.length ? (
                   <>
-                    {' '}Publishes{' '}
+                    {' '}Пишет в{' '}
                     {joinList(
                       item.publishes.map((p) => (
                         <span key={p.target}>
@@ -180,12 +181,12 @@ export function StepBar({
                 ) : null}
                 {item.continues.length ? (
                   <>
-                    {' '}Continues on schedule:{' '}
+                    {' '}Продолжение по расписанию:{' '}
                     {joinList(item.continues.map((c) => <span key={c.target}>{link(c.target, c.label, true)}</span>))}.
                   </>
                 ) : null}
                 {!item.calls.length && !item.publishes.length && !item.continues.length && item.kind !== 'REST_IN' ? (
-                  <span className="text-slate-500 dark:text-slate-400"> Nothing further happens here.</span>
+                  <span className="text-slate-500 dark:text-slate-400"> Дальше ничего не происходит.</span>
                 ) : null}
               </p>
             ))}

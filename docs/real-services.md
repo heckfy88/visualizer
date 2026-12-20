@@ -1,0 +1,203 @@
+# Карта на своих сервисах — без Docker
+
+Как показать карту интеграций на настоящих сервисах: подключить к ним стартер, один раз выгрузить данные и
+открыть карту на любом ноутбуке — без Docker, Kafka и доступа к сервисам во время показа.
+
+## Как это работает
+
+```
+сервис + стартер ──GET /actuator/integrations──▶ export ──▶ папка snapshot/ (по JSON-файлу на сервис)
+                                                                       │
+                    java -jar integration-map-server.jar --snapshot=snapshot ──▶ UI http://localhost:8090
+```
+
+1. **Стартер** (`integration-map-spring-boot-starter`) — зависимость, которую добавляют в сервис. Сразу после
+   старта он один раз сканирует сервис: контроллеры Spring MVC, Feign-клиенты, `@KafkaListener`, `@Scheduled`,
+   байткод всех `KafkaTemplate.send(...)`, схемы DTO. Трафик для этого не нужен, ничего не перехватывается,
+   бины не создаются; сканирование идёт в фоне, ошибки становятся предупреждениями. Результат — **дескриптор**
+   (JSON) — сервис отдаёт по `GET /actuator/integrations`.
+2. **Сервер карты** собирает дескрипторы всех сервисов и сам строит граф: связывает Feign-вызовы с эндпоинтами,
+   продюсеров с консьюмерами через топики, сравнивает контракты, ищет проблемы и строит процессы. Всё, что видно
+   в UI, вычисляется только из дескрипторов.
+3. Поэтому дескрипторы можно **выгрузить один раз** (команда `export` или просто `curl`) и показывать карту из
+   папки с файлами — это **офлайн-режим** («снимок»). Сервер в этом режиме сервисы не опрашивает.
+
+## Что нужно
+
+- Сервисы: Spring Boot 3.x, Java 17+. Spring Boot 2.7 (javax) не поддерживается.
+- Для сборки: JDK 21, Maven 3.9+, Node 20+. Для показа — только Java 21.
+
+## 1. Собрать
+
+```bash
+./scripts/build-local.sh
+```
+
+Получится:
+
+- `dist/integration-map-server.jar` — сервер карты с UI внутри (один файл, около 25 МБ);
+- стартер `com.demo:integration-map-spring-boot-starter:0.1.0` в локальном Maven-репозитории `~/.m2`.
+
+На Windows или вручную — те же шаги:
+
+```bash
+cd integration-map-ui && npm ci && npm run build && cd ..
+mkdir -p integration-map-server/src/main/resources/static
+cp -R integration-map-ui/dist/. integration-map-server/src/main/resources/static/
+mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter,integration-map-server -am install
+```
+
+Если сервисы собираются в CI из корпоративного Nexus/Artifactory, опубликуйте туда стартер вместе с core и
+родительским pom (`-am` включает их все; `nexus` — id сервера с паролем из `settings.xml`):
+
+```bash
+mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter -am deploy \
+    -DaltDeploymentRepository=nexus::https://nexus.example.local/repository/maven-releases/
+```
+
+## 2. Подключить стартер к сервисам
+
+Maven:
+
+```xml
+<dependency>
+    <groupId>com.demo</groupId>
+    <artifactId>integration-map-spring-boot-starter</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+Gradle: `implementation("com.demo:integration-map-spring-boot-starter:0.1.0")` и `mavenLocal()` в `repositories`.
+
+Настройки — лучше в профиле тестового стенда (дескриптор раскрывает внутреннюю топологию):
+
+```yaml
+spring:
+  application:
+    name: card-account-service          # обязательно: это имя сервиса на карте
+integration-map:
+  enabled: true                         # по умолчанию выключено
+  team: Карточный процессинг            # необязательно
+  description: Открывает карточные счета и блокирует карты   # необязательно
+  scan-packages: []                     # необязательно: доп. пакеты, например общая библиотека Feign-клиентов
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,integrations
+```
+
+Аннотации не нужны. Где карта видит неоднозначность (например, топик собирается из строк во время выполнения),
+она покажет предупреждение с подсказкой: такие места можно уточнить аннотацией `@IntegrationInfo(topic = "...")`.
+
+Если есть Spring Security — откройте эндпоинт (`.requestMatchers("/actuator/integrations").permitAll()` в профиле
+стенда) или передавайте заголовок авторизации (см. `headers` ниже).
+
+Проверка — после старта сервиса:
+
+```bash
+curl -s http://card-account-service:8080/actuator/integrations | head -c 300
+```
+
+- `200` и JSON с `"formatVersion"` — всё работает;
+- `503` — сервис ещё сканирует себя, повторите через несколько секунд;
+- `404` — стартер не подключён, `integration-map.enabled` не `true` или `integrations` нет в `exposure.include`.
+
+## 3. Описать карту
+
+Скопируйте [`docs/map.example.yml`](map.example.yml), например в `карта.yml`, и перечислите сервисы:
+
+```yaml
+integration-map:
+  services:
+    - name: card-account-service                         # имя на карте
+      url: http://card-account-service.test.local:8080   # откуда брать дескриптор (с context path)
+```
+
+**Имена важны.** Вызов одного сервиса другим карта сопоставляет по хосту URL Feign-клиента: он должен совпасть
+с именем сервиса на карте, с хостом из его `url` или с первой частью DNS-имени (`card-account-service.cards.svc`
+→ `card-account-service`). Если URL нет, используется `name` Feign-клиента. Поэтому берите имена, по которым
+сервисы зовут друг друга: `spring.application.name`, имя в Kubernetes или Eureka. Вызов, который не совпал ни с
+одним сервисом, показывается как внешняя система — это подсказка, что сервис забыли добавить или назвали иначе.
+
+Там же задаются сценарии (именованные процессы), шаблоны UI-эндпоинтов и чувствительные поля — всё
+необязательно.
+
+## 4. Выгрузить дескрипторы
+
+```bash
+java -jar integration-map-server.jar export --config=карта.yml --out=snapshot
+```
+
+```
+Выгружаю дескрипторы: 3 сервиса → /home/me/map/snapshot
+  ✓ card-account-service      8 операций, 1 предупреждение  → card-account-service.json
+  ✓ scoring-service           4 операции  → scoring-service.json
+  ✗ notification-service      соединение отклонено или хост недоступен
+
+Выгружено 2 из 3.
+```
+
+Команду можно повторять: файлы перезаписываются. Код выхода `0` — выгружены все, `1` — не все.
+
+Без конфигурации — адреса прямо в командной строке (имя возьмётся из дескриптора):
+
+```bash
+java -jar integration-map-server.jar export --out=snapshot \
+    http://card-account-service:8080 scoring=https://scoring.test.local/scoring
+```
+
+Если actuator закрыт авторизацией — `--header="Authorization: Bearer $TOKEN"` или `headers` в конфигурации; если
+он на отдельном порту — `descriptor-url`; если сервис доступен только внутри кластера —
+`kubectl port-forward svc/<сервис> 18080:8080` и `url: http://localhost:18080`.
+
+**Можно и без jar** — например, с jump-хоста, где есть только `curl`. Нужен один файл на сервис:
+
+```bash
+mkdir -p snapshot
+curl -sf http://card-account-service:8080/actuator/integrations -o snapshot/card-account-service.json
+curl -sf http://scoring-service:8080/actuator/integrations      -o snapshot/scoring-service.json
+```
+
+Имя файла — имя сервиса на карте; если в `карта.yml` такого имени нет, берётся имя из самого дескриптора.
+
+## 5. Показать
+
+```bash
+java -jar integration-map-server.jar --snapshot=snapshot --config=карта.yml --port=8090
+```
+
+Откройте **http://localhost:8090**. В шапке — значок «Снимок» с датой выгрузки. Для показа на другом компьютере
+достаточно скопировать три вещи: `integration-map-server.jar`, `карта.yml` и папку `snapshot/` — сеть не нужна.
+
+- Кнопка «Обновить» перечитывает папку: можно положить туда новые файлы, не перезапуская сервер.
+- Сервис из `карта.yml` без файла показывается как «нет данных» с подсказкой; файлы без записи в `карта.yml`
+  добавляются на карту автоматически.
+- Ссылки на сценарии: `http://localhost:8090/process?preset=<id>`.
+- `--config` необязателен: без него карта строится только по файлам (без сценариев и правил).
+
+## Живой режим без Docker
+
+Если с ноутбука есть доступ к сервисам, сервер может опрашивать их сам — каждые 30 секунд:
+
+```bash
+java -jar integration-map-server.jar --config=карта.yml --port=8090
+```
+
+Последние полученные дескрипторы он хранит в `./data/descriptors` — это тоже готовая папка снимка.
+
+## Если что-то не так
+
+| Что видно | В чём дело |
+|---|---|
+| `HTTP 404` при выгрузке | стартер не подключён, `integration-map.enabled` не `true` или `integrations` не открыт в `management.endpoints.web.exposure.include`; либо actuator на другом порту — задайте `descriptor-url` |
+| `HTTP 401` / `HTTP 403` | нужна авторизация — `headers` в конфигурации или `--header` |
+| `HTTP 503` | сервис ещё сканирует себя — повторите через несколько секунд |
+| «ответ не похож на дескриптор» | по адресу отвечает что-то другое (страница входа, gateway) — проверьте `url` |
+| у сервиса на карте нет связей | имя на карте не совпадает с тем, как его вызывают другие (см. «Имена важны») |
+| вызов ушёл во «внешнюю систему», хотя сервис есть на карте | то же: хост в URL клиента не совпал с именем или `url` сервиса |
+| топики не соединились | топик вычисляется во время выполнения — смотрите предупреждение `UNRESOLVED_TOPIC` и укажите `@IntegrationInfo(topic = ...)` |
+| два сервиса с именем `application` | в сервисах не задан `spring.application.name` |
+
+Чего карта не видит вообще (RestTemplate, WebClient, gateway с переписыванием URL, Spring Cloud Stream и т. п.) —
+в разделе «Слепые зоны» [README](../README.md#слепые-зоны).

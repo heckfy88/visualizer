@@ -90,7 +90,7 @@ export function ContextMenu({ menu, index, onClose }: { menu: MenuState; index: 
           select(menu.nodeId, { camera: false });
         }}
       >
-        <Info className="size-4 text-slate-400" /> Show details
+        <Info className="size-4 text-slate-400" /> Подробности
       </button>
       {kind === 'service' || kind === 'topic' || kind === 'external' || kind === 'ghost' ? (
         <button
@@ -102,18 +102,18 @@ export function ContextMenu({ menu, index, onClose }: { menu: MenuState; index: 
             select(menu.nodeId, { focus: true });
           }}
         >
-          <Crosshair className="size-4 text-slate-400" /> Focus neighbourhood
+          <Crosshair className="size-4 text-slate-400" /> Показать окружение
         </button>
       ) : null}
       {kind === 'topic' ? (
         <button type="button" role="menuitem" className={item} onClick={() => traceFrom(menu.nodeId)}>
-          <Workflow className="size-4 text-slate-400" /> Trace from this topic
+          <Workflow className="size-4 text-slate-400" /> Проследить от этого топика
         </button>
       ) : null}
       {entries.length ? (
         <>
           <div className="mx-2 my-1 border-t border-slate-100 dark:border-slate-800" />
-          <div className="px-2 pt-0.5 pb-1 text-[11px] text-slate-500 dark:text-slate-400">Trace from here</div>
+          <div className="px-2 pt-0.5 pb-1 text-[11px] text-slate-500 dark:text-slate-400">Проследить отсюда</div>
           <div className="max-h-[240px] overflow-y-auto">
             {entries.slice(0, 12).map((op) => (
               <button key={op.id} type="button" role="menuitem" className={cx(item, 'py-1')} onClick={() => traceFrom(op.id)} title={op.description}>

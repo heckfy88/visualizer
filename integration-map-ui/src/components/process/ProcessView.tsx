@@ -24,7 +24,8 @@ import { useUrlState } from '../../state/url';
 import { ContextMenu, type MenuState } from '../common/ContextMenu';
 import { CanvasSkeleton } from '../common/Skeletons';
 import { copyText, toast } from '../common/Toast';
-import { Button, cx, EmptyState } from '../common/ui';
+import { plural } from '../../lib/format';
+import { Button, cx, EmptyState, FLOW_ARIA_LABELS } from '../common/ui';
 import { edgeStroke, edgeTypes, labelSize, type FlowEdge, type FlowEdgeData } from '../map/StatusEdge';
 import { processNodeTypes } from './nodes';
 import { StepBar } from './StepBar';
@@ -99,7 +100,7 @@ function ProcessScreen({ index, preset, from, theme }: { index: GraphIndex; pres
         {!from ? (
           <PresetGallery index={index} brokenSelected={preset?.broken ? preset : undefined} />
         ) : error ? (
-          <EmptyState icon={<CircleAlert className="size-5" />} title="This trace can't be built">
+          <EmptyState icon={<CircleAlert className="size-5" />} title="Не удалось построить трассировку">
             {error}
           </EmptyState>
         ) : !trace || !model ? (
@@ -150,7 +151,7 @@ function ProcessToolbar({ index, preset, from, trace }: { index: GraphIndex; pre
 
   const entryOp = from && !from.startsWith('topic:') ? index.ops.get(from) : undefined;
   const title =
-    preset && !url.from ? preset.name : entryOp ? `${entryOp.service} · ${entryOp.label}` : trace?.title ?? from ?? 'Pick a process';
+    preset && !url.from ? preset.name : entryOp ? `${entryOp.service} · ${entryOp.label}` : trace?.title ?? from ?? 'Выберите процесс';
   const activations = trace?.nodes.filter((n) => n.type === 'ACTIVATION').length ?? 0;
   const steps = trace ? Math.max(0, ...trace.steps.map((s) => s.step)) : 0;
 
@@ -158,7 +159,7 @@ function ProcessToolbar({ index, preset, from, trace }: { index: GraphIndex; pre
     if (!trace) return;
     const yaml = presetYaml(index, trace, preset && !url.from ? preset : undefined);
     const ok = await copyText(yaml);
-    toast(ok ? 'Preset copied as YAML' : 'Copy failed', ok ? 'Paste it under integration-map.presets in map-config/application.yml' : yaml);
+    toast(ok ? 'Сценарий скопирован как YAML' : 'Не удалось скопировать', ok ? 'Вставьте его в integration-map.presets в map-config/application.yml' : yaml);
   };
 
   return (
@@ -177,7 +178,7 @@ function ProcessToolbar({ index, preset, from, trace }: { index: GraphIndex; pre
         </button>
         {open ? (
           <div className="absolute top-10 left-0 z-30 w-[440px] rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900" role="listbox">
-            <div className="px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Presets</div>
+            <div className="px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Сценарии</div>
             {index.graph.presets.map((p) => (
               <button
                 key={p.id}
@@ -196,18 +197,18 @@ function ProcessToolbar({ index, preset, from, trace }: { index: GraphIndex; pre
                 )}
               >
                 <span className={cx('flex items-center gap-1.5 text-[13px] font-medium', p.broken ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-100')}>
-                  {p.broken ? <CircleAlert className="size-3.5 text-red-600 dark:text-red-400" aria-label="broken" /> : null}
+                  {p.broken ? <CircleAlert className="size-3.5 text-red-600 dark:text-red-400" aria-label="не работает" /> : null}
                   {p.name}
                 </span>
                 {p.broken ? (
-                  <span className="text-[12px] text-red-700 dark:text-red-300">Broken: {p.reason}</span>
+                  <span className="text-[12px] text-red-700 dark:text-red-300">Не работает: {p.reason}</span>
                 ) : p.description ? (
                   <span className="line-clamp-2 text-[12px] text-slate-500 dark:text-slate-400">{p.description}</span>
                 ) : null}
               </button>
             ))}
             <div className="mt-1 border-t border-slate-100 px-2 pt-2 pb-1.5 text-[12px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              To trace anything else, right-click a service on the map, or use <span className="font-medium">Trace from here</span> in an operation's details.
+              Чтобы проследить что-то другое, щёлкните правой кнопкой по сервису на карте или нажмите <span className="font-medium">«Проследить отсюда»</span> в карточке операции.
             </div>
           </div>
         ) : null}
@@ -217,19 +218,19 @@ function ProcessToolbar({ index, preset, from, trace }: { index: GraphIndex; pre
           <span className="truncate font-mono text-slate-600 dark:text-slate-300">{trace.title}</span>
           <span>·</span>
           <span className="whitespace-nowrap">
-            {steps} steps · {activations} activations
+            {plural(steps, 'шаг', 'шага', 'шагов')} · {plural(activations, 'активация', 'активации', 'активаций')}
           </span>
           {trace.truncated ? (
             <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300" title={trace.truncatedReason}>
-              <CircleAlert className="size-3" /> truncated
+              <CircleAlert className="size-3" /> обрезано
             </span>
           ) : null}
         </div>
       ) : null}
       <div className="ml-auto flex items-center gap-2">
         {trace ? (
-          <Button onClick={save} title="Copy a YAML snippet for map-config" className="shrink-0 whitespace-nowrap">
-            <BookmarkPlus className="size-4" aria-hidden /> Save as preset
+          <Button onClick={save} title="Скопировать YAML-фрагмент для map-config" className="shrink-0 whitespace-nowrap">
+            <BookmarkPlus className="size-4" aria-hidden /> Сохранить как сценарий
           </Button>
         ) : null}
       </div>
@@ -243,23 +244,23 @@ function PresetGallery({ index, brokenSelected }: { index: GraphIndex; brokenSel
   return (
     <div className="h-full overflow-y-auto bg-[var(--canvas-bg)] p-8">
       <div className="mx-auto max-w-3xl">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Walk a business process</h2>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Бизнес-процесс по шагам</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          A process is traced from its entry point through every call and message, step by step. Pick a preset, or right-click a service on the map and
-          choose <span className="font-medium">Trace from here</span>.
+          Процесс прослеживается от точки входа через все вызовы и сообщения, шаг за шагом. Выберите сценарий или щёлкните правой кнопкой по сервису
+          на карте и выберите <span className="font-medium">«Проследить отсюда»</span>.
         </p>
         {brokenSelected ? (
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200">
             <CircleAlert className="mt-0.5 size-4 shrink-0" />
             <div>
-              <div className="font-medium">Preset “{brokenSelected.name}” is broken</div>
+              <div className="font-medium">Сценарий «{brokenSelected.name}» не работает</div>
               <div className="mt-0.5">{brokenSelected.reason}</div>
             </div>
           </div>
         ) : null}
         {presets.length === 0 ? (
           <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-6 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
-            No presets yet. Add them under <code className="font-mono text-[12px]">integration-map.presets</code> in <code className="font-mono text-[12px]">map-config/application.yml</code>.
+            Сценариев пока нет. Добавьте их в <code className="font-mono text-[12px]">integration-map.presets</code> в <code className="font-mono text-[12px]">map-config/application.yml</code>.
           </div>
         ) : (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -278,9 +279,9 @@ function PresetGallery({ index, brokenSelected }: { index: GraphIndex; brokenSel
                   {p.broken ? <CircleAlert className="size-4 text-red-600 dark:text-red-400" /> : <Workflow className="size-4 text-blue-600 dark:text-blue-400" />}
                   {p.name}
                 </span>
-                <span className="mt-1 line-clamp-3 text-[13px] text-slate-600 dark:text-slate-400">{p.broken ? `Broken: ${p.reason}` : p.description ?? 'No description.'}</span>
+                <span className="mt-1 line-clamp-3 text-[13px] text-slate-600 dark:text-slate-400">{p.broken ? `Не работает: ${p.reason}` : p.description ?? 'Без описания.'}</span>
                 <span className="mt-3 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                  {p.entry.topic ? `topic ${p.entry.topic}` : `${p.entry.service} · ${p.entry.method ?? ''} ${p.entry.path ?? p.entry.operation ?? ''}`}
+                  {p.entry.topic ? `топик ${p.entry.topic}` : `${p.entry.service} · ${p.entry.method ?? ''} ${p.entry.path ?? p.entry.operation ?? ''}`}
                 </span>
               </button>
             ))}
@@ -366,7 +367,7 @@ function ProcessCanvas({
         draggable: false,
         selectable: false,
         focusable: false,
-        data: { step: s, label: `Step ${s}`, active: step === s, done: step > s, onClick: onStep },
+        data: { step: s, label: `Шаг ${s}`, active: step === s, done: step > s, onClick: onStep },
       });
     }
     for (const n of model.nodes) {
@@ -408,7 +409,7 @@ function ProcessCanvas({
         const external = index.externals.get(n.id) ?? { id: n.id, name: n.id.replace(/^ext:(name:)?/, ''), callers: [], services: [], links: [], issues: [] };
         list.push({ ...base, type: 'external', data: { ...display, emphasis: isCurrent, external, sensitive: url.filters.sensitive && external.links.some((l) => (index.links.get(l)?.sensitive.length ?? 0) > 0) } });
       } else if (n.type === 'ghost') {
-        const ghost = index.ghosts.get(n.id) ?? { id: n.id, type: 'UNRESOLVED_TOPIC' as const, label: 'unresolved', callers: [], links: [], issues: [] };
+        const ghost = index.ghosts.get(n.id) ?? { id: n.id, type: 'UNRESOLVED_TOPIC' as const, label: 'не определён', callers: [], links: [], issues: [] };
         list.push({ ...base, type: 'ghost', data: { ...display, emphasis: isCurrent, ghost } });
       } else {
         list.push({ ...base, type: 'channels', data: { ...display, name: index.graph.channels.name, count: index.graph.channels.endpoints.length } });
@@ -497,6 +498,7 @@ function ProcessCanvas({
         nodeTypes={processNodeTypes}
         edgeTypes={edgeTypes}
         colorMode={theme}
+        ariaLabelConfig={FLOW_ARIA_LABELS}
         minZoom={0.1}
         maxZoom={2}
         nodesDraggable={false}

@@ -18,7 +18,7 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(url, { headers: { Accept: 'application/json' }, ...init });
   } catch {
-    throw new ApiError('The integration map server is unreachable.');
+    throw new ApiError('Сервер карты интеграций недоступен.');
   }
   if (!response.ok) {
     let detail = '';

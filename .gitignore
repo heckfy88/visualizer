@@ -11,3 +11,4 @@ graphify-out/
 integration-map-server/src/main/resources/static/
 *.log
 .claude/settings.local.json
+/snapshot/

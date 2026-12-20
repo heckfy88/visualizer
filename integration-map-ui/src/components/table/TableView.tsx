@@ -5,6 +5,7 @@ import { lastSegment, type GraphIndex } from '../../lib/graphIndex';
 import { linkHasIssues } from '../../lib/mapModel';
 import { useSelect } from '../../state/selection';
 import { DEFAULT_FILTERS, filtersAreDefault, useUrlState, type Filters } from '../../state/url';
+import { plural, pluralWord } from '../../lib/format';
 import { Button, cx, EmptyState, KindBadge, MethodBadge, StatusBadge } from '../common/ui';
 
 /** One end of a link, in words. */
@@ -12,13 +13,13 @@ export function describeEnd(index: GraphIndex, id: string | undefined): { title:
   if (!id) return { title: '—' };
   const op = index.ops.get(id);
   if (op) return { title: op.service, detail: op.kind === 'REST_IN' || op.kind === 'REST_OUT' ? op.label : op.label, mono: true };
-  if (id.startsWith('svc:')) return { title: id.slice(4), detail: 'no descriptor yet' };
-  if (id.startsWith('topic:')) return { title: id.slice(6), detail: 'Kafka topic', mono: true };
+  if (id.startsWith('svc:')) return { title: id.slice(4), detail: 'дескриптора пока нет' };
+  if (id.startsWith('topic:')) return { title: id.slice(6), detail: 'топик Kafka', mono: true };
   const ext = index.externals.get(id);
-  if (ext) return { title: ext.name, detail: ext.host ? `external · ${ext.host}` : 'external system' };
+  if (ext) return { title: ext.name, detail: ext.host ? `внешняя · ${ext.host}` : 'внешняя система' };
   const ghost = index.ghosts.get(id);
   if (ghost) {
-    const kind = ghost.type === 'MISSING_ENDPOINT' ? 'missing endpoint' : ghost.type === 'UNRESOLVED_TOPIC' ? 'unresolved topic' : 'unresolved URL';
+    const kind = ghost.type === 'MISSING_ENDPOINT' ? 'нет эндпоинта' : ghost.type === 'UNRESOLVED_TOPIC' ? 'топик не определён' : 'URL не определён';
     return { title: ghost.service ?? kind, detail: `${kind} · ${ghost.label}` };
   }
   return { title: id };
@@ -46,13 +47,13 @@ const STATUS_ORDER: Record<string, number> = { BROKEN: 0, UNRESOLVED: 1, MISMATC
 function contractText(link: Link): string {
   switch (link.contract.status) {
     case 'MISMATCH':
-      return `Mismatch (${link.contract.findings.length})`;
+      return `Расхождения: ${link.contract.findings.length}`;
     case 'OK':
       return 'OK';
     case 'UNKNOWN':
-      return 'Unknown';
+      return 'Неизвестно';
     default:
-      return 'Not checked';
+      return 'Не проверен';
   }
 }
 
@@ -77,7 +78,7 @@ function toRow(index: GraphIndex, link: Link): Row {
     toDetail: to.detail ?? '',
     type: link.type === 'REST' ? 'REST' : 'Kafka',
     operation: link.type === 'KAFKA' ? link.topic ?? link.label : link.label,
-    audience: link.audience === 'EXTERNAL' ? 'External' : 'Internal',
+    audience: link.audience === 'EXTERNAL' ? 'Внешняя' : 'Внутренняя',
     status: link.status,
     contract: contractText(link),
     sensitive: [...new Set(link.sensitive.map((f) => lastSegment(f.path)))].join(', '),
@@ -109,8 +110,8 @@ export function TableView({ index }: { index: GraphIndex }) {
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-slate-200 px-4 dark:border-slate-800">
         {(
           [
-            ['links', `Links`, index.graph.links.length],
-            ['undescribed', 'Operations without a description', index.graph.services.reduce((n, s) => n + s.coverage.undescribed.length, 0)],
+            ['links', 'Связи', index.graph.links.length],
+            ['undescribed', 'Операции без описания', index.graph.services.reduce((n, s) => n + s.coverage.undescribed.length, 0)],
           ] as const
         ).map(([id, label, count]) => (
           <button
@@ -160,7 +161,7 @@ function LinksTable({ index }: { index: GraphIndex }) {
   }, [filtered, query, sort]);
 
   const exportCsv = () => {
-    const header = ['From', 'From operation', 'To', 'To operation', 'Type', 'Operation', 'Audience', 'Status', 'Contract', 'Sensitive fields', 'Description'];
+    const header = ['Откуда', 'Операция-источник', 'Куда', 'Операция-получатель', 'Тип', 'Операция', 'Аудитория', 'Статус', 'Контракт', 'Чувствительные поля', 'Описание'];
     const lines = [header.join(',')];
     for (const r of rows) {
       lines.push([r.from, r.fromDetail, r.to, r.toDetail, r.type, r.operation, r.audience, r.status, r.contract, r.sensitive, r.description].map(csvCell).join(','));
@@ -195,19 +196,19 @@ function LinksTable({ index }: { index: GraphIndex }) {
               setQuery(e.target.value);
               url.update({ q: e.target.value || null }, { replace: true });
             }}
-            placeholder="Filter links: service, path, topic, field…"
+            placeholder="Фильтр связей: сервис, путь, топик, поле…"
             className="h-8 w-80 rounded-md border border-slate-200 bg-white pr-3 pl-8 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            aria-label="Filter links"
+            aria-label="Фильтр связей"
           />
         </label>
         <span className="text-[12px] text-slate-500 tabular-nums dark:text-slate-400">
-          {rows.length} of {allRows.length} links
+          {rows.length} из {plural(allRows.length, 'связи', 'связей', 'связей')}
           {hidden > 0 ? (
             <>
-              {' '}· {hidden} hidden by filters{' '}
+              {' '}· {hidden} {pluralWord(hidden, 'скрыта', 'скрыты', 'скрыто')} фильтрами{' '}
               {!filtersAreDefault(url.filters) ? (
                 <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-400" onClick={() => url.setFilters(DEFAULT_FILTERS)}>
-                  reset
+                  сбросить
                 </button>
               ) : null}
             </>
@@ -224,22 +225,22 @@ function LinksTable({ index }: { index: GraphIndex }) {
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {rows.length === 0 ? (
-          <EmptyState title="No links match" icon={<Search className="size-5" />}>
-            Try another search, or relax the filters on the left.
+          <EmptyState title="Подходящих связей нет" icon={<Search className="size-5" />}>
+            Измените запрос или ослабьте фильтры слева.
           </EmptyState>
         ) : (
           <table className="w-full border-separate border-spacing-0 text-[12.5px]">
             <thead>
               <tr>
-                {header('from', 'From', 'pl-4')}
-                {header('to', 'To')}
-                {header('type', 'Type')}
-                {header('operation', 'Operation')}
-                {header('audience', 'Audience')}
-                {header('status', 'Status')}
-                {header('contract', 'Contract')}
-                {header('sensitive', 'Sensitive')}
-                {header('description', 'Description', 'pr-4')}
+                {header('from', 'Откуда', 'pl-4')}
+                {header('to', 'Куда')}
+                {header('type', 'Тип')}
+                {header('operation', 'Операция')}
+                {header('audience', 'Аудитория')}
+                {header('status', 'Статус')}
+                {header('contract', 'Контракт')}
+                {header('sensitive', 'Чувств. данные')}
+                {header('description', 'Описание', 'pr-4')}
               </tr>
             </thead>
             <tbody>
@@ -331,9 +332,9 @@ function UndescribedTable({ index }: { index: GraphIndex }) {
     <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
       <div className="mx-auto max-w-4xl">
         <p className="text-[13px] text-slate-600 dark:text-slate-400">
-          {described} of {total} operations have a description ({total ? Math.round((described / total) * 100) : 100}%). Descriptions come from{' '}
-          <code className="font-mono text-[12px]">@Operation</code> on controllers and <code className="font-mono text-[12px]">@IntegrationInfo</code> elsewhere, and feed the
-          process narratives.
+          Описание есть у {described} из {plural(total, 'операции', 'операций', 'операций')} ({total ? Math.round((described / total) * 100) : 100}%). Описания берутся из{' '}
+          <code className="font-mono text-[12px]">@Operation</code> на контроллерах и <code className="font-mono text-[12px]">@IntegrationInfo</code> в остальных местах и
+          используются в пошаговом описании процессов.
         </p>
         <div className="mt-5 space-y-4">
           {services.map((s) => {
@@ -374,7 +375,7 @@ function UndescribedTable({ index }: { index: GraphIndex }) {
                     })}
                   </ul>
                 ) : (
-                  <div className="px-4 py-2 text-[12px] text-slate-500 dark:text-slate-400">Every operation is described.</div>
+                  <div className="px-4 py-2 text-[12px] text-slate-500 dark:text-slate-400">Все операции описаны.</div>
                 )}
               </section>
             );

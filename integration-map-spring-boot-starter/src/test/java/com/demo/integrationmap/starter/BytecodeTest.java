@@ -105,9 +105,9 @@ class BytecodeTest {
             assertThat(w.get("operation").asText()).isEqualTo(concatenated.get(0));
             assertThat(w.get("severity").asText()).isEqualTo("WARN");
             assertThat(w.get("location").asText()).matches("com\\.acme\\.fixture\\.kafka\\.DynamicPublisher#concatenated:\\d+");
-            assertThat(w.get("message").asText()).contains("string concatenation").contains("@IntegrationInfo(topic = \"...\")");
+            assertThat(w.get("message").asText()).contains("конкатенация строк").contains("@IntegrationInfo(topic = \"...\")");
         });
-        assertThat(unresolved).anySatisfy(w -> assertThat(w.get("message").asText()).contains("method parameter"));
+        assertThat(unresolved).anySatisfy(w -> assertThat(w.get("message").asText()).contains("параметром метода"));
     }
 
     @Test

@@ -1,0 +1,77 @@
+# Шаблон конфигурации карты для своих сервисов. Скопируйте, переименуйте (например, в карта.yml) и заполните.
+# Используется и командой export, и самим сервером:
+#   java -jar integration-map-server.jar export --config=карта.yml --out=snapshot
+#   java -jar integration-map-server.jar --config=карта.yml --snapshot=snapshot
+# Значения вида ${ИМЯ} берутся из переменных окружения — так токены не попадают в файл.
+
+integration-map:
+  title: "Карточный процессинг"     # подпись под названием в шапке UI; необязательно
+
+  services:
+    # name — имя сервиса на карте. Лучше всего spring.application.name / имя сервиса в Kubernetes или Eureka:
+    #   по нему карта связывает Feign-клиенты других сервисов с этим сервисом.
+    # url — адрес, по которому до сервиса дотягивается export (или сервер в режиме опроса), вместе с context path.
+    #   Хост из url тоже участвует в сопоставлении: вызов http://card-account.bank.svc:8080/... попадёт в сервис,
+    #   у которого совпало имя, хост или первая часть DNS-имени.
+    - name: card-account-service
+      url: http://card-account-service.test.bank.local:8080
+
+    - name: scoring-service
+      url: https://scoring.test.bank.local/scoring           # с context path
+      public-url: https://scoring.test.bank.local/scoring    # необязательно: для кнопки «Открыть Swagger UI»
+
+    # actuator на отдельном порту или с другим base path — укажите полный адрес эндпоинта:
+    - name: notification-service
+      url: http://notification-service.test.bank.local:8080
+      descriptor-url: http://notification-service.test.bank.local:8081/manage/integrations
+
+    # actuator закрыт авторизацией — добавьте заголовки (токен из переменной окружения):
+    - name: client-profile-service
+      url: https://client-profile.test.bank.local
+      headers:
+        Authorization: "Bearer ${ACTUATOR_TOKEN}"
+
+    # сервис доступен только из кластера — пробросьте порт и укажите localhost:
+    #   kubectl -n cards port-forward svc/embossing-service 18088:8080
+    - name: embossing-service
+      url: http://localhost:18088
+
+  # Входящие REST-эндпоинты, совпавшие с шаблонами, считаются вызовами из UI (веб и мобильное приложение);
+  # остальные — внутренними. Технические (health, админка) по умолчанию скрыты.
+  ui-path-patterns: ["/ui/**", "/mobile/**", "/web/**"]
+  technical-path-patterns: ["/internal/admin/**", "/internal/ops/**"]
+
+  # Сервис, который вызывают не меньше стольких сервисов и который сам никого не вызывает, — хаб.
+  hub-min-callers: 3
+
+  # Имена полей и параметров, которые считаются чувствительными (регулярные выражения).
+  sensitive-field-patterns:
+    - "(?i)^pan$"
+    - "(?i)card.?number"
+    - "(?i)^(cvv|cvc|cvv2)$"
+    - "(?i)passport"
+    - "(?i)snils"
+    - "(?i)^inn$"
+    - "(?i)birth.?date|date.?of.?birth"
+    - "(?i)phone"
+    - "(?i)e.?mail"
+    - "(?i)(full|first|last|middle).?name|cardholder.?name"
+
+  # Сценарии — именованные процессы для вкладки «Процесс». Процесс строится автоматически от точки входа:
+  # REST-эндпоинта (service + method + path), операции (service + operation) или топика (topic).
+  # Удобно: в UI на любой операции «Трассировать отсюда», затем «Сохранить как сценарий» — UI покажет готовый YAML.
+  presets:
+    - id: card-issue
+      name: "Выпуск карты"
+      description: "От заявки в приложении до выпуска пластика"
+      entry: { service: application-service, method: POST, path: /ui/api/v1/card-applications }
+    - id: after-decision
+      name: "Что происходит после решения по заявке"
+      entry: { topic: card.decision.made }
+
+  # Офлайн-режим можно включить и здесь, вместо --snapshot:
+  # snapshot-dir: ./snapshot
+
+  # Таймауты запросов к сервисам (по умолчанию 2 с на соединение и 5 с на ответ):
+  # connect-timeout: 2s
+  # read-timeout: 10s

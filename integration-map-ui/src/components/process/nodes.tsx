@@ -75,7 +75,7 @@ export const ActivationCard = memo(function ActivationCard({ data }: NodeProps<A
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">{data.service ?? op?.service}</span>
           {Icon && meta ? (
-            <span className={cx('inline-flex items-center gap-0.5 text-[11px] font-semibold', meta.text)} title={`${data.issueCount} issue(s) on this operation`}>
+            <span className={cx('inline-flex items-center gap-0.5 text-[11px] font-semibold', meta.text)} title={`Проблем у операции: ${data.issueCount}`}>
               <Icon className="size-3" aria-hidden />
               {data.issueCount}
             </span>
@@ -84,7 +84,7 @@ export const ActivationCard = memo(function ActivationCard({ data }: NodeProps<A
         <div className="flex min-w-0 items-center gap-1.5">
           {op ? <KindBadge kind={op.kind} method={op.http?.method} /> : null}
           <span className="truncate font-mono text-[11.5px] font-medium text-slate-900 dark:text-slate-100" title={op?.label}>
-            {op ? (op.kind === 'REST_IN' ? op.http?.path : op.label) : 'no descriptor yet'}
+            {op ? (op.kind === 'REST_IN' ? op.http?.path : op.label) : 'дескриптора пока нет'}
           </span>
         </div>
         {op?.description ? (
@@ -120,7 +120,7 @@ export const StepHeader = memo(function StepHeader({ data }: NodeProps<StepHeade
             : 'border-dashed border-slate-300 bg-white/70 text-slate-500 hover:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400',
       )}
       aria-current={data.active ? 'step' : undefined}
-      aria-label={`Go to ${data.label}`}
+      aria-label={`Перейти к шагу ${data.step}`}
     >
       {data.label}
     </button>

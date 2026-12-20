@@ -209,7 +209,7 @@
       "severity": "WARN",
       "subject": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
       "mentions": [
-        "string concatenation"
+        "конкатенация строк"
       ]
     },
     {

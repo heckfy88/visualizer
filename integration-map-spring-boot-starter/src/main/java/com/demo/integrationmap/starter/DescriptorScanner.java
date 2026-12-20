@@ -61,7 +61,7 @@ public class DescriptorScanner implements ApplicationListener<ApplicationReadyEv
                 Descriptor failed = new Descriptor(Descriptor.FORMAT_VERSION,
                         Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
                         new ServiceInfo(name, null, null, null, null), List.of(), Map.of(),
-                        List.of(Warning.of(WarningCode.SCAN_FAILED, null, null, "The integration scan failed: " + e)));
+                        List.of(Warning.of(WarningCode.SCAN_FAILED, null, null, "Сканирование интеграций не удалось: " + e)));
                 holder.set(toJson(failed));
             } catch (Throwable ignored) {
                 // nothing more we can do; the endpoint keeps answering 503

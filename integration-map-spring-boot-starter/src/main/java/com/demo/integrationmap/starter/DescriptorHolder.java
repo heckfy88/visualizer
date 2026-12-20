@@ -28,7 +28,7 @@ public class DescriptorHolder {
     /** Waits for the scan to finish. Meant for tests. */
     public JsonNode await(Duration timeout) throws InterruptedException {
         if (!ready.await(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-            throw new IllegalStateException("Integration map descriptor not ready after " + timeout);
+            throw new IllegalStateException("Дескриптор карты интеграций не готов за " + timeout);
         }
         return descriptor.get();
     }

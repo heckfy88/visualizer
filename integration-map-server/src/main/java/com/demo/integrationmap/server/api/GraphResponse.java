@@ -19,5 +19,11 @@ public record GraphResponse(
         List<Issue> issues,
         List<Preset> presets,
         Map<String, Map<String, JsonNode>> schemas,
-        Stats stats) {
+        Stats stats,
+        /* "LIVE": services are polled; "SNAPSHOT": read offline from a folder of descriptors */
+        String mode,
+        /* SNAPSHOT only: ISO instant of the newest descriptor file */
+        String snapshotTakenAt,
+        /* integration-map.title: shown under the app name; optional */
+        String title) {
 }

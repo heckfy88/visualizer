@@ -26,7 +26,7 @@ public class IntegrationsEndpoint {
         if (descriptor == null) {
             ObjectNode pending = JsonNodeFactory.instance.objectNode();
             pending.put("status", "SCANNING");
-            pending.put("message", "The integration scan is still running. Try again in a few seconds.");
+            pending.put("message", "Сканирование интеграций ещё идёт. Повторите через несколько секунд.");
             return new WebEndpointResponse<>(pending, WebEndpointResponse.STATUS_SERVICE_UNAVAILABLE);
         }
         return new WebEndpointResponse<>(descriptor, WebEndpointResponse.STATUS_OK);

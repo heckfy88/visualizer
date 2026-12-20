@@ -11,6 +11,12 @@ Milestones from the spec, section 9. Each one ends green and committed.
 - [x] 7. Docker — `docker compose up -d --build` from a clean clone; `verify` passes (32/32 checks)
 - [x] 8. README
 
+After v1, at the user's request:
+
+- [x] Line colours by type (decision 26)
+- [x] Russian UI, server messages, starter warnings and docs (decision 27)
+- [x] `export` command and offline snapshot mode; local build without Docker; `docs/real-services.md` (decision 28)
+
 ## Local build notes
 
 - JDK 21 lives at `~/Library/Java/JavaVirtualMachines/jbr-21.0.9`; a Python `test` script on this machine's

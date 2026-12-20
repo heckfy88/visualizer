@@ -61,7 +61,7 @@ function Row({
           type="button"
           onClick={() => setOpen((o) => !o)}
           className={cx('mt-0.5 flex size-4 shrink-0 items-center justify-center rounded text-slate-400', !hasChildren && 'invisible')}
-          aria-label={open ? `Collapse ${row.name}` : `Expand ${row.name}`}
+          aria-label={open ? `Свернуть ${row.name}` : `Развернуть ${row.name}`}
           aria-expanded={hasChildren ? open : undefined}
           tabIndex={hasChildren ? 0 : -1}
         >
@@ -71,14 +71,14 @@ function Row({
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className={cx('font-mono text-[12px] font-medium', isSensitive ? 'text-violet-700 dark:text-violet-300' : 'text-slate-900 dark:text-slate-100')}>{row.name}</span>
             {row.required ? (
-              <span className="text-[10px] font-semibold text-red-600 dark:text-red-400" title="required">
-                required
+              <span className="text-[10px] font-semibold text-red-600 dark:text-red-400" title="Обязательное поле">
+                обязательное
               </span>
             ) : null}
             <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{typeLabel(schemas, row.schema)}</span>
             {isSensitive ? (
               <span className="inline-flex items-center gap-0.5 rounded bg-violet-50 px-1 text-[10px] font-medium text-violet-700 ring-1 ring-violet-200 ring-inset dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/30">
-                <ShieldAlert className="size-2.5" aria-hidden /> sensitive
+                <ShieldAlert className="size-2.5" aria-hidden /> чувствительное
               </span>
             ) : null}
             {chips.map((chip) => (
@@ -86,12 +86,12 @@ function Row({
                 {chip.label}
               </span>
             ))}
-            {row.cyclic ? <span className="text-[10px] text-slate-500 dark:text-slate-400">↺ recursive</span> : null}
+            {row.cyclic ? <span className="text-[10px] text-slate-500 dark:text-slate-400">↺ рекурсия</span> : null}
           </div>
           {description ? <div className="mt-0.5 text-[11.5px] leading-snug text-slate-600 dark:text-slate-400">{description}</div> : null}
           {example ? (
             <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-              e.g. <span className="font-mono text-slate-600 dark:text-slate-400">{example}</span>
+              например: <span className="font-mono text-slate-600 dark:text-slate-400">{example}</span>
             </div>
           ) : null}
           {values && values.length <= 12 ? (
@@ -126,7 +126,7 @@ export function SchemaTree({
   schema,
   sensitive = [],
   highlight,
-  emptyText = 'No body',
+  emptyText = 'Без тела',
 }: {
   schemas: SchemaMap;
   typeRef?: TypeRef;
@@ -138,7 +138,7 @@ export function SchemaTree({
   if (typeRef?.unknown) {
     return (
       <div className="rounded-md border border-dashed border-slate-300 px-3 py-2 text-[12px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
-        Structure unknown — <span className="font-mono">{simpleClassName(typeRef.type) || 'untyped'}</span>. Use a DTO to describe it.
+        Структура неизвестна — <span className="font-mono">{simpleClassName(typeRef.type) || 'без типа'}</span>. Опишите её DTO-классом.
       </div>
     );
   }

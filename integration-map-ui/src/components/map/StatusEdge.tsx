@@ -120,11 +120,11 @@ export const StatusEdge = memo(function StatusEdge(props: EdgeProps<FlowEdge>) {
             title={d.label}
           >
             {d.kind === 'SCHEDULE' ? <Clock className="size-3 shrink-0" aria-hidden /> : null}
-            {d.loop ? <RotateCcw className="size-3 shrink-0" aria-label="loop" /> : null}
-            {StatusIcon ? <StatusIcon className="size-3 shrink-0" aria-label={meta.label} /> : null}
+            {d.loop ? <RotateCcw className="size-3 shrink-0" aria-label="цикл" /> : null}
+            {StatusIcon ? <StatusIcon className="size-3 shrink-0" aria-label={meta.title} /> : null}
             {d.method ? <span className="font-mono font-semibold">{d.method}</span> : null}
             {d.label ? <span className="truncate font-mono">{d.method ? shortPath(d.label.slice(d.method.length + 1)) : d.label}</span> : null}
-            {d.sensitiveOverlay && d.sensitive ? <ShieldAlert className="size-3 shrink-0 text-violet-600 dark:text-violet-300" aria-label="sensitive data" /> : null}
+            {d.sensitiveOverlay && d.sensitive ? <ShieldAlert className="size-3 shrink-0 text-violet-600 dark:text-violet-300" aria-label="чувствительные данные" /> : null}
           </div>
         </EdgeLabelRenderer>
       ) : null}

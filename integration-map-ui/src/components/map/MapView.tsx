@@ -22,7 +22,8 @@ import { buildMapModel, chipCarriesField, lineageEdges, neighbourhood, readingOr
 import { useData, useNow } from '../../state/data';
 import { useSelect } from '../../state/selection';
 import { DEFAULT_FILTERS, filtersAreDefault, useUrlState } from '../../state/url';
-import { Button, cx, EmptyState } from '../common/ui';
+import { plural } from '../../lib/format';
+import { Button, cx, EmptyState, FLOW_ARIA_LABELS } from '../common/ui';
 import { CanvasSkeleton } from '../common/Skeletons';
 import { ContextMenu, type MenuState } from '../common/ContextMenu';
 import { edgeStroke, edgeTypes, labelSize, type FlowEdge, type FlowEdgeData } from './StatusEdge';
@@ -33,16 +34,16 @@ export function MapView({ theme }: { theme: 'light' | 'dark' }) {
   if (!index) {
     if (loading) return <CanvasSkeleton />;
     return (
-      <EmptyState icon={<Crosshair className="size-5" />} title="No map yet">
-        {error ?? 'The server has not returned a graph.'}
+      <EmptyState icon={<Crosshair className="size-5" />} title="Карты пока нет">
+        {error ?? 'Сервер не вернул граф.'}
       </EmptyState>
     );
   }
   if (index.graph.services.length === 0) {
     return (
-      <EmptyState icon={<Crosshair className="size-5" />} title="No services configured">
-        Add services to <code className="font-mono text-[12px]">map-config/application.yml</code> under{' '}
-        <code className="font-mono text-[12px]">integration-map.services</code> and restart the server.
+      <EmptyState icon={<Crosshair className="size-5" />} title="Сервисы не настроены">
+        Добавьте сервисы в <code className="font-mono text-[12px]">map-config/application.yml</code> в раздел{' '}
+        <code className="font-mono text-[12px]">integration-map.services</code> и перезапустите сервер.
       </EmptyState>
     );
   }
@@ -516,6 +517,7 @@ function MapCanvas({ index, theme }: { index: GraphIndex; theme: 'light' | 'dark
         elementsSelectable={false}
         onlyRenderVisibleElements={false}
         attributionPosition="top-right"
+        ariaLabelConfig={FLOW_ARIA_LABELS}
         onNodeClick={onNodeClick}
         onEdgeClick={(_, edge) => {
           const links = (edge.data as FlowEdgeData | undefined)?.links ?? [];
@@ -566,14 +568,14 @@ function MapCanvas({ index, theme }: { index: GraphIndex; theme: 'light' | 'dark
         <div className="absolute inset-0 bg-[var(--canvas-bg)]">
           <EmptyState
             icon={<FilterX className="size-5" />}
-            title="Nothing matches the filters"
+            title="Под фильтры ничего не подходит"
             action={
               !filtersAreDefault(filters) ? (
-                <Button onClick={() => url.setFilters(DEFAULT_FILTERS)}>Reset filters</Button>
+                <Button onClick={() => url.setFilters(DEFAULT_FILTERS)}>Сбросить фильтры</Button>
               ) : undefined
             }
           >
-            Turn some teams, link types or audiences back on in the left panel.
+            Включите обратно какие-нибудь команды, типы связей или аудитории на левой панели.
           </EmptyState>
         </div>
       ) : null}
@@ -597,14 +599,14 @@ function Overlays(props: {
   const sensitiveLinks = props.index.graph.links.filter((l) => l.sensitive.length > 0).length;
   if (!props.focusName && !props.field && !props.sensitive) return null;
   return (
-    <div className="pointer-events-none absolute top-3 left-1/2 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-2">
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-wrap items-center justify-center gap-2 px-4">
       {props.focusName ? (
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 py-1 pr-1 pl-3 text-[12px] shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
           <Crosshair className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />
           <span className="text-slate-600 dark:text-slate-300">
-            Focused on <span className="font-medium text-slate-900 dark:text-white">{props.focusName}</span>
+            Фокус: <span className="font-medium text-slate-900 dark:text-white">{props.focusName}</span>
           </span>
-          <div className="flex rounded-full bg-slate-100 p-0.5 dark:bg-slate-800" role="group" aria-label="Neighbourhood radius">
+          <div className="flex rounded-full bg-slate-100 p-0.5 dark:bg-slate-800" role="group" aria-label="Радиус окружения">
             {([1, 2] as const).map((h) => (
               <button
                 key={h}
@@ -616,11 +618,11 @@ function Overlays(props: {
                 )}
                 aria-pressed={props.hops === h}
               >
-                {h} hop{h > 1 ? 's' : ''}
+                {plural(h, 'шаг', 'шага', 'шагов')}
               </button>
             ))}
           </div>
-          <button type="button" onClick={props.onClearFocus} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label="Clear focus">
+          <button type="button" onClick={props.onClearFocus} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label="Снять фокус">
             <X className="size-3.5" />
           </button>
         </div>
@@ -629,9 +631,9 @@ function Overlays(props: {
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/95 py-1 pr-1 pl-3 text-[12px] shadow-sm backdrop-blur dark:border-blue-400/30 dark:bg-blue-950/80">
           <Fingerprint className="size-3.5 text-blue-600 dark:text-blue-300" aria-hidden />
           <span className="text-blue-900 dark:text-blue-100">
-            Field lineage <span className="font-mono font-semibold">{props.field}</span> · carried by {props.lineageCount} link{props.lineageCount === 1 ? '' : 's'}
+            Путь данных <span className="font-mono font-semibold">{props.field}</span> · передаётся по {plural(props.lineageCount, 'связи', 'связям', 'связям')}
           </span>
-          <button type="button" onClick={props.onClearField} className="rounded-full p-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900" aria-label="Clear field lineage">
+          <button type="button" onClick={props.onClearField} className="rounded-full p-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900" aria-label="Убрать путь данных">
             <X className="size-3.5" />
           </button>
         </div>
@@ -639,8 +641,8 @@ function Overlays(props: {
       {props.sensitive ? (
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50/95 py-1 pr-1 pl-3 text-[12px] shadow-sm backdrop-blur dark:border-violet-400/30 dark:bg-violet-950/70">
           <ShieldAlert className="size-3.5 text-violet-600 dark:text-violet-300" aria-hidden />
-          <span className="text-violet-900 dark:text-violet-100">Sensitive data · {sensitiveLinks} links carry personal or card data</span>
-          <button type="button" onClick={props.onClearSensitive} className="rounded-full p-1 text-violet-500 hover:bg-violet-100 dark:hover:bg-violet-900" aria-label="Turn off sensitive-data overlay">
+          <span className="text-violet-900 dark:text-violet-100">Чувствительные данные · {plural(sensitiveLinks, 'связь передаёт', 'связи передают', 'связей передают')} персональные или карточные данные</span>
+          <button type="button" onClick={props.onClearSensitive} className="rounded-full p-1 text-violet-500 hover:bg-violet-100 dark:hover:bg-violet-900" aria-label="Выключить слой чувствительных данных">
             <X className="size-3.5" />
           </button>
         </div>

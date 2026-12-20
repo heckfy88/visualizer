@@ -91,8 +91,8 @@ public final class ContractChecker {
             String rt = type(r);
             if (wt != null && rt != null && !wt.equals(rt) && !("integer".equals(wt) && "number".equals(rt))) {
                 findings.add(new ContractFinding(part, display(path), "TYPE_MISMATCH", "ERROR",
-                        label(path) + ": " + writer.service() + " sends " + describe(w) + ", " + reader.service()
-                                + " expects " + describe(r) + ".",
+                        label(path) + ": " + writer.service() + " отправляет " + describe(w) + ", а " + reader.service()
+                                + " ожидает " + describe(r) + ".",
                         new Side(writer.service(), writerModel, describe(w), null, null),
                         new Side(reader.service(), readerModel, describe(r), null, null)));
                 return;
@@ -115,8 +115,8 @@ public final class ContractChecker {
                         JsonNode readerProp = reader.deref(property.getValue());
                         String severity = isRequired ? "ERROR" : "WARN";
                         String message = isRequired
-                                ? reader.service() + " requires " + childPath + ", but " + writer.service() + " doesn't send it."
-                                : reader.service() + " reads " + childPath + ", but " + writer.service() + " never sends it.";
+                                ? reader.service() + " требует поле " + childPath + ", но " + writer.service() + " его не отправляет."
+                                : reader.service() + " читает поле " + childPath + ", но " + writer.service() + " его никогда не отправляет.";
                         findings.add(new ContractFinding(part, childPath, "MISSING_FIELD", severity, message,
                                 new Side(writer.service(), writerModel, null, null, null),
                                 new Side(reader.service(), readerModel, readerProp == null ? null : describe(readerProp),
@@ -145,8 +145,8 @@ public final class ContractChecker {
                 }
                 if (!unknown.isEmpty()) {
                     findings.add(new ContractFinding(part, display(path), "UNKNOWN_ENUM_VALUES", "WARN",
-                            label(path) + ": " + writer.service() + " can send " + unknown + ", which "
-                                    + reader.service() + " doesn't know.",
+                            label(path) + ": " + writer.service() + " может отправить " + unknown + ", а "
+                                    + reader.service() + " таких значений не знает.",
                             new Side(writer.service(), writerModel, describe(w), null, new ArrayList<>(names(writerEnum))),
                             new Side(reader.service(), readerModel, describe(r), null, new ArrayList<>(known))));
                 }
@@ -154,11 +154,11 @@ public final class ContractChecker {
         }
 
         private static String display(String path) {
-            return path.isEmpty() ? "(root)" : path;
+            return path.isEmpty() ? "(корень)" : path;
         }
 
         private static String label(String path) {
-            return path.isEmpty() ? "The body" : path;
+            return path.isEmpty() ? "Тело" : path;
         }
     }
 

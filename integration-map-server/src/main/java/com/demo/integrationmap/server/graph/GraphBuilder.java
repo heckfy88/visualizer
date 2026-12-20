@@ -32,7 +32,10 @@ import com.demo.integrationmap.server.config.MapProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.util.AntPathMatcher;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -55,11 +58,13 @@ import java.util.regex.PatternSyntaxException;
 public final class GraphBuilder {
 
     public static final String CHANNELS = "channels";
+    private static final DateTimeFormatter SEEN = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm z").withZone(ZoneId.systemDefault());
     private static final AntPathMatcher ANT = new AntPathMatcher();
 
     private final MapProperties properties;
     private final List<ServiceState> states;
     private final Instant now;
+    private final DataSource source;
     private final List<Pattern> sensitivePatterns = new ArrayList<>();
 
     private final Map<String, ServiceState> stateByName = new LinkedHashMap<>();
@@ -130,10 +135,11 @@ public final class GraphBuilder {
         final List<String> issues = new ArrayList<>();
     }
 
-    private GraphBuilder(MapProperties properties, List<ServiceState> states, Instant now) {
+    private GraphBuilder(MapProperties properties, List<ServiceState> states, Instant now, DataSource source) {
         this.properties = properties;
         this.states = states;
         this.now = now;
+        this.source = source == null ? DataSource.LIVE : source;
         for (String regex : properties.getSensitiveFieldPatterns()) {
             try {
                 sensitivePatterns.add(Pattern.compile(regex));
@@ -144,7 +150,11 @@ public final class GraphBuilder {
     }
 
     public static MapGraph build(MapProperties properties, List<ServiceState> states, Instant now) {
-        return new GraphBuilder(properties, states, now).build();
+        return build(properties, states, now, DataSource.LIVE);
+    }
+
+    public static MapGraph build(MapProperties properties, List<ServiceState> states, Instant now, DataSource source) {
+        return new GraphBuilder(properties, states, now, source).build();
     }
 
     private MapGraph build() {
@@ -207,16 +217,16 @@ public final class GraphBuilder {
             case KAFKA_IN: {
                 KafkaInfo kafka = op.kafka();
                 if (kafka == null) {
-                    return "listener";
+                    return "слушатель";
                 }
                 List<String> topics = kafka.topics() == null ? List.of() : kafka.topics();
                 if (topics.isEmpty() && kafka.topicPattern() != null) {
-                    return "on pattern " + kafka.topicPattern();
+                    return "по шаблону " + kafka.topicPattern();
                 }
-                return "on " + String.join(", ", topics);
+                return "из " + String.join(", ", topics);
             }
             case KAFKA_OUT:
-                return op.kafka() != null && op.kafka().topic() != null ? "publish " + op.kafka().topic() : "publish (unresolved topic)";
+                return op.kafka() != null && op.kafka().topic() != null ? "в " + op.kafka().topic() : "в (топик не определён)";
             case SCHEDULED:
                 return scheduleLabel(op.schedule());
             default:
@@ -226,18 +236,49 @@ public final class GraphBuilder {
 
     public static String scheduleLabel(ScheduleInfo schedule) {
         if (schedule == null) {
-            return "scheduled";
+            return "по расписанию";
         }
         if (schedule.cron() != null) {
             return "cron " + schedule.cron();
         }
         if (schedule.fixedDelay() != null) {
-            return "every " + schedule.fixedDelay();
+            return "раз в " + humanDuration(schedule.fixedDelay());
         }
         if (schedule.fixedRate() != null) {
-            return "every " + schedule.fixedRate() + " (fixed rate)";
+            return "раз в " + humanDuration(schedule.fixedRate()) + " (фиксированная частота)";
         }
-        return "scheduled";
+        return "по расписанию";
+    }
+
+    /** {@code PT1H30M} or milliseconds → {@code 1 ч 30 мин}; anything else as is. */
+    static String humanDuration(String value) {
+        if (value == null || value.isBlank()) {
+            return value;
+        }
+        Duration duration;
+        try {
+            String v = value.trim();
+            duration = v.startsWith("P") || v.startsWith("p") ? Duration.parse(v) : Duration.ofMillis(Long.parseLong(v));
+        } catch (RuntimeException e) {
+            return value;
+        }
+        if (duration.isZero() || duration.isNegative()) {
+            return value;
+        }
+        List<String> parts = new ArrayList<>();
+        if (duration.toHours() > 0) {
+            parts.add(duration.toHours() + " ч");
+        }
+        if (duration.toMinutesPart() > 0) {
+            parts.add(duration.toMinutesPart() + " мин");
+        }
+        if (duration.toSecondsPart() > 0) {
+            parts.add(duration.toSecondsPart() + " с");
+        }
+        if (duration.toMillisPart() > 0) {
+            parts.add(duration.toMillisPart() + " мс");
+        }
+        return String.join(" ", parts);
     }
 
     private static boolean matchesAny(List<String> patterns, String path, String contextPath) {
@@ -269,7 +310,7 @@ public final class GraphBuilder {
             String method = caller.op.http().method();
             if (url != null && url.contains("${")) {
                 NodeWork ghost = ghost("ghost:url:" + url, "UNRESOLVED_URL", url, null,
-                        "The client url has a placeholder with no value" + (client.urlSource() != null ? " (" + client.urlSource() + ")" : ""));
+                        "В URL клиента плейсхолдер без значения" + (client.urlSource() != null ? " (" + client.urlSource() + ")" : ""));
                 LinkWork link = restLink(caller, ghost.id);
                 link.ghost = ghost.id;
                 link.status = "UNRESOLVED";
@@ -306,10 +347,10 @@ public final class GraphBuilder {
                 if (!leaked.isEmpty()) {
                     String fields = String.join(", ", leaked.stream().map(FieldRef::path).distinct().toList());
                     issue("SENSITIVE_TO_EXTERNAL", "WARN",
-                            caller.service + " sends sensitive data to the external system " + external.name
+                            caller.service + " отправляет чувствительные данные во внешнюю систему " + external.name
                                     + " (" + method + " " + caller.callPath + "): " + fields + ".",
                             "SERVER", caller.service, List.of(link.id, caller.id, external.id), null,
-                            "Check that this transfer is allowed and minimal; send only what the external system needs.");
+                            "Проверьте, что такая передача разрешена и минимальна: отправляйте только то, что действительно нужно внешней системе.");
                 }
                 continue;
             }
@@ -346,7 +387,7 @@ public final class GraphBuilder {
         if (best == null) {
             String key = target + "|" + method + " " + caller.callPath;
             NodeWork ghost = ghost("ghost:endpoint:" + key, "MISSING_ENDPOINT", method + " " + caller.callPath, target,
-                    target + " has no endpoint " + method + " " + caller.callPath);
+                    "У " + target + " нет эндпоинта " + method + " " + caller.callPath);
             ghost.callers.add(caller.id);
             ghost.services.add(caller.service);
             LinkWork link = restLink(caller, ghost.id);
@@ -357,10 +398,10 @@ public final class GraphBuilder {
             ghost.links.add(link.id);
             carry(link, caller, null);
             Issue issue = issue("ENDPOINT_NOT_FOUND", "ERROR",
-                    caller.service + " calls " + method + " " + caller.callPath + " on " + target
-                            + ", but " + target + " has no such endpoint.",
+                    caller.service + " вызывает " + method + " " + caller.callPath + " у " + target
+                            + ", но такого эндпоинта у " + target + " нет.",
                     "SERVER", caller.service, List.of(link.id, caller.id, ghost.id), caller.op.handler(),
-                    "Fix the path in the Feign client, or add the endpoint to " + target + ".");
+                    "Исправьте путь в Feign-клиенте или добавьте эндпоинт в " + target + ".");
             ghost.issues.add(issue.id());
             return;
         }
@@ -436,11 +477,11 @@ public final class GraphBuilder {
         ContractFinding first = findings.stream().filter(f -> f.severity().equals(severity)).findFirst().orElse(findings.get(0));
         String what = link.type.equals("REST") ? link.label + " (" + link.fromService + " → " + link.toService + ")"
                 : link.topic + " (" + link.fromService + " → " + link.toService + ")";
-        String message = "Contract mismatch on " + what + ": " + first.part().toLowerCase(Locale.ROOT) + " — " + first.message()
-                + (findings.size() > 1 ? " (+" + (findings.size() - 1) + " more)" : "");
+        String message = "Связь " + what + ", " + partPhrase(first.part()) + ": " + first.message()
+                + (findings.size() > 1 ? " (и ещё " + (findings.size() - 1) + ")" : "");
         issue("CONTRACT_MISMATCH", severity, message, "SERVER", link.fromService,
                 List.of(link.id, writer.id, reader.id), null,
-                "Align the DTOs on both sides; the drawer shows the field-by-field diff.");
+                "Согласуйте DTO на обеих сторонах; сравнение по полям — в боковой панели.");
     }
 
     /**
@@ -574,7 +615,7 @@ public final class GraphBuilder {
                     payloadFields(link, producer);
                 }
                 Issue issue = issue("NO_CONSUMER", "INFO",
-                        "Topic " + name + " is produced by " + services(ps) + ", but nobody in the map consumes it.",
+                        "В топик " + name + " пишет " + services(ps) + ", но на карте его никто не читает.",
                         "SERVER", null, List.of(topicId), null, null);
                 topic.issues.add(issue.id());
             } else {
@@ -588,22 +629,22 @@ public final class GraphBuilder {
                     payloadFields(link, consumer);
                 }
                 Issue issue = issue("NO_PRODUCER", "WARN",
-                        "Topic " + name + " is consumed by " + services(cs) + ", but no known service produces it.",
+                        "Топик " + name + " читает " + services(cs) + ", но ни один известный сервис в него не пишет.",
                         "SERVER", null, List.of(topicId), null,
-                        "Add the producing service to the map, or check the topic name.");
+                        "Добавьте на карту сервис, который пишет в этот топик, или проверьте имя топика.");
                 topic.issues.add(issue.id());
             }
         }
         for (OpWork producer : unresolved) {
-            NodeWork ghost = ghost("ghost:topic:" + producer.id, "UNRESOLVED_TOPIC", "unresolved topic", producer.service,
-                    "The topic of this send is computed at runtime" + (producer.op.location() != null ? " (" + producer.op.location() + ")" : ""));
+            NodeWork ghost = ghost("ghost:topic:" + producer.id, "UNRESOLVED_TOPIC", "топик не определён", producer.service,
+                    "Топик этой отправки вычисляется во время выполнения" + (producer.op.location() != null ? " (" + producer.op.location() + ")" : ""));
             ghost.callers.add(producer.id);
             LinkWork link = kafkaLink(producer.id, ghost.id, null);
             link.fromService = producer.service;
             link.writer = producer.id;
             link.ghost = ghost.id;
             link.status = "UNRESOLVED";
-            link.label = "unresolved topic";
+            link.label = "топик не определён";
             link.description = producer.op.description();
             producer.links.add(link.id);
             ghost.links.add(link.id);
@@ -618,7 +659,7 @@ public final class GraphBuilder {
         link.from = from;
         link.to = to;
         link.topic = topic;
-        link.label = topic == null ? "unresolved topic" : topic;
+        link.label = topic == null ? "топик не определён" : topic;
         links.put(link.id, link);
         return link;
     }
@@ -630,6 +671,16 @@ public final class GraphBuilder {
         }
         link.fields = fields;
         link.sensitive = fields.stream().filter(f -> isSensitive(f.path())).toList();
+    }
+
+    private static String partPhrase(String part) {
+        return switch (part) {
+            case "REQUEST" -> "в запросе";
+            case "RESPONSE" -> "в ответе";
+            case "PARAM" -> "в параметрах";
+            case "PAYLOAD" -> "в сообщении";
+            default -> "в " + part.toLowerCase(Locale.ROOT);
+        };
     }
 
     private static String services(List<OpWork> works) {
@@ -670,12 +721,12 @@ public final class GraphBuilder {
 
     private static String hint(String code) {
         return switch (code) {
-            case "UNRESOLVED_TOPIC" -> "Declare the topic with @IntegrationInfo(topic = \"...\") on the sending method.";
-            case "UNRESOLVED_URL" -> "Set the missing property in this environment.";
-            case "ANNOTATION_MISMATCH" -> "Update or remove the topic in @IntegrationInfo; the scanned topic is used.";
-            case "UNKNOWN_PAYLOAD" -> "Use a DTO type for the payload, or declare it with @IntegrationInfo(payload = ...).";
-            case "TRIGGERS_INCOMPLETE" -> "Traces through this entry point show every outgoing call of the service as possible.";
-            case "SCAN_FAILED" -> "Check the service log for the integration-map scan.";
+            case "UNRESOLVED_TOPIC" -> "Укажите топик через @IntegrationInfo(topic = \"...\") на методе отправки.";
+            case "UNRESOLVED_URL" -> "Задайте недостающее свойство в этом окружении.";
+            case "ANNOTATION_MISMATCH" -> "Исправьте или уберите topic в @IntegrationInfo: используется топик, найденный сканированием.";
+            case "UNKNOWN_PAYLOAD" -> "Используйте DTO для сообщения или укажите его через @IntegrationInfo(payload = ...).";
+            case "TRIGGERS_INCOMPLETE" -> "Трассировка через эту точку входа покажет все исходящие вызовы сервиса как возможные.";
+            case "SCAN_FAILED" -> "Посмотрите лог сервиса: сообщения сканирования integration-map.";
             default -> null;
         };
     }
@@ -691,9 +742,9 @@ public final class GraphBuilder {
             if (work.op.kind() == OperationKind.REST_IN && "INTERNAL".equals(work.audience) && !work.technical
                     && !called.contains(work.id)) {
                 Issue issue = issue("NO_KNOWN_CALLER", "INFO",
-                        "Nobody in the map calls " + work.label + " on " + work.service + ".",
+                        "На карте никто не вызывает " + work.label + " у " + work.service + ".",
                         "SERVER", work.service, List.of(work.id), work.op.handler(),
-                        "It may be called from outside the map, or be unused.");
+                        "Возможно, его вызывают извне карты или он не используется.");
                 work.issues.add(issue.id());
             }
         }
@@ -705,11 +756,14 @@ public final class GraphBuilder {
                 continue;
             }
             String message = state.status() == ServiceStatus.STALE
-                    ? state.name() + " is unreachable" + (state.lastError() != null ? " (" + state.lastError() + ")" : "")
-                    + "; showing data last seen " + state.lastSeen() + "."
-                    : state.name() + " hasn't reported yet" + (state.lastError() != null ? " (" + state.lastError() + ")" : "") + ".";
+                    ? state.name() + " недоступен" + (state.lastError() != null ? " (" + state.lastError() + ")" : "")
+                    + "; показаны данные от " + SEEN.format(state.lastSeen()) + "."
+                    : state.name() + ": нет данных" + (state.lastError() != null ? " (" + state.lastError() + ")" : "") + ".";
             issue("SERVICE_UNREACHABLE", "WARN", message, "SERVER", state.name(), List.of("svc:" + state.name()), null,
-                    "Check that the service runs with integration-map.enabled=true and exposes the integrations endpoint.");
+                    source.snapshot()
+                            ? "Выгрузите дескриптор сервиса в папку снимка командой export (или curl) и нажмите «Обновить»."
+                            : "Проверьте, что сервис запущен с integration-map.enabled=true и открывает эндпоинт integrations"
+                            + " (management.endpoints.web.exposure.include).");
         }
     }
 
@@ -871,12 +925,14 @@ public final class GraphBuilder {
                 .sorted(Comparator.comparing((Issue i) -> severityOrder(i.severity())).thenComparing(Issue::code).thenComparing(Issue::id))
                 .toList();
         GraphResponse partial = new GraphResponse(now.toString(), services, operations, topicNodes, externalNodes,
-                ghostNodes, new ChannelsNode(CHANNELS, "Channels (web & mobile)", channelEndpoints), linkList, issueList,
-                List.of(), schemas, stats(services, operations, linkList, topicNodes, externalNodes, issueList));
+                ghostNodes, new ChannelsNode(CHANNELS, "Каналы (веб и мобильное приложение)", channelEndpoints), linkList, issueList,
+                List.of(), schemas, stats(services, operations, linkList, topicNodes, externalNodes, issueList),
+                source.mode(), source.snapshotTakenAt() == null ? null : source.snapshotTakenAt().toString(),
+                properties.getTitle() == null || properties.getTitle().isBlank() ? null : properties.getTitle());
         List<Preset> presets = presets(new MapGraph(partial));
         return new GraphResponse(partial.generatedAt(), partial.services(), partial.operations(), partial.topics(),
                 partial.externals(), partial.ghosts(), partial.channels(), partial.links(), partial.issues(), presets,
-                partial.schemas(), partial.stats());
+                partial.schemas(), partial.stats(), partial.mode(), partial.snapshotTakenAt(), partial.title());
     }
 
     private List<String> issuesAbout(String nodeId, List<String> known) {
@@ -944,29 +1000,29 @@ public final class GraphBuilder {
                 if (graph.topic(entry.getTopic()) != null) {
                     from = "topic:" + entry.getTopic();
                 } else {
-                    reason = "No topic " + entry.getTopic() + " in the map.";
+                    reason = "Топика " + entry.getTopic() + " нет на карте.";
                 }
             } else if (entry.getService() == null || entry.getService().isBlank()) {
-                reason = "The entry names neither a service nor a topic.";
+                reason = "В точке входа не указан ни сервис, ни топик.";
             } else if (!stateByName.containsKey(entry.getService())) {
-                reason = "Service " + entry.getService() + " is not in the map configuration.";
+                reason = "Сервиса " + entry.getService() + " нет на карте.";
             } else if (stateByName.get(entry.getService()).descriptor() == null) {
-                reason = "Service " + entry.getService() + " hasn't reported yet.";
+                reason = "От сервиса " + entry.getService() + " ещё нет данных.";
             } else if (entry.getOperation() != null && !entry.getOperation().isBlank()) {
                 String id = opId(entry.getService(), entry.getOperation());
                 if (graph.operation(id) != null) {
                     from = id;
                 } else {
-                    reason = "No operation " + entry.getOperation() + " in " + entry.getService() + ".";
+                    reason = "В " + entry.getService() + " нет операции " + entry.getOperation() + ".";
                 }
             } else if (entry.getMethod() != null && entry.getPath() != null) {
                 from = findEndpoint(graph, entry.getService(), entry.getMethod(), entry.getPath());
                 if (from == null) {
-                    reason = "No endpoint " + entry.getMethod().toUpperCase(Locale.ROOT) + " " + entry.getPath()
-                            + " in " + entry.getService() + ". Was it renamed?";
+                    reason = "В " + entry.getService() + " нет эндпоинта " + entry.getMethod().toUpperCase(Locale.ROOT) + " "
+                            + entry.getPath() + ". Возможно, его переименовали?";
                 }
             } else {
-                reason = "The entry needs method and path, an operation, or a topic.";
+                reason = "В точке входа нужно указать method и path, operation или topic.";
             }
             result.add(new Preset(config.getId(), config.getName(), config.getDescription(), presetEntry, from,
                     from == null, reason));

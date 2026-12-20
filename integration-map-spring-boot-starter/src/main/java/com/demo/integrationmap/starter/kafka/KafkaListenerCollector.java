@@ -53,7 +53,7 @@ public class KafkaListenerCollector implements OperationCollector, Ordered {
 
     @Override
     public String name() {
-        return "Kafka listeners";
+        return "слушатели Kafka";
     }
 
     @Override
@@ -122,15 +122,15 @@ public class KafkaListenerCollector implements OperationCollector, Ordered {
         MethodParameter payload = payloadParameter(method, type);
         if (payload == null) {
             draft.payloadUnknown = true;
-            draft.warn(WarningCode.UNKNOWN_PAYLOAD, draft.op.handler, "The listener has no payload parameter.");
+            draft.warn(WarningCode.UNKNOWN_PAYLOAD, draft.op.handler, "У слушателя нет параметра с сообщением.");
         } else {
             Type payloadType = Types.bodyType(unwrapPayload(ResolvableType.forMethodParameter(payload)));
             draft.payloadType = payloadType;
             if (Types.isUnstructured(payloadType)) {
                 draft.payloadUnknown = true;
                 draft.warn(WarningCode.UNKNOWN_PAYLOAD, draft.op.handler,
-                        "The listener takes " + (payloadType == null ? "an untyped value" : simple(payloadType))
-                                + ", so the message structure is unknown. Take a DTO parameter to describe it.");
+                        "Слушатель принимает " + (payloadType == null ? "нетипизированное значение" : simple(payloadType))
+                                + ", поэтому структура сообщения неизвестна. Принимайте DTO, чтобы её описать.");
             }
         }
         return draft;

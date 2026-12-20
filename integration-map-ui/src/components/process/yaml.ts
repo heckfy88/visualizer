@@ -23,7 +23,7 @@ export function presetYaml(index: GraphIndex, trace: TraceResponse, preset?: Pre
   if (trace.from.startsWith('topic:')) {
     const topic = trace.from.slice('topic:'.length);
     entry = `{ topic: ${quote(topic)} }`;
-    name = preset?.name ?? `From topic ${topic}`;
+    name = preset?.name ?? `Из топика ${topic}`;
     id = preset?.id ?? slug(`from-${topic}`);
   } else {
     const op = index.ops.get(trace.from);

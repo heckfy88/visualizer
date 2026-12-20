@@ -216,8 +216,8 @@ public class FeignCollector implements OperationCollector, Ordered {
         draft.responseType = Types.bodyType(Types.unwrapBody(ResolvableType.forMethodReturnType(method, client)));
         if (unresolvedUrl) {
             draft.warn(WarningCode.UNRESOLVED_URL, client.getName(),
-                    "The url of Feign client '" + info.name() + "' has a placeholder with no value: "
-                            + info.urlSource() + ". Set the property in this environment.");
+                    "В URL Feign-клиента '" + info.name() + "' плейсхолдер без значения: "
+                            + info.urlSource() + ". Задайте это свойство в окружении.");
         }
         return draft;
     }

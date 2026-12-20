@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1.7
 #
-# One multi-stage build for everything:
-#   ui        builds integration-map-ui (npm ci && npm run build)
-#   build     one Maven reactor build; the UI goes into the server jar
-#   services  the 10 demo service jars; SERVICE picks which one runs
-#   map-server the integration map server, UI included
+# Одна многоэтапная сборка всего:
+#   ui         собирает integration-map-ui (npm ci && npm run build)
+#   build      одна сборка Maven-реактора; UI кладётся внутрь jar сервера
+#   services   jar'ы 10 демо-сервисов; переменная SERVICE выбирает, какой запустить
+#   map-server сервер карты интеграций вместе с UI
 #
-# Base images and registries are build args so they can point at a mirror.
+# Базовые образы и реестры — build-аргументы, их можно направить на зеркало.
+# Без Docker сервер и стартер собирает scripts/build-local.sh.
 
 ARG NODE_IMAGE=node:22-alpine
 ARG MAVEN_IMAGE=maven:3.9-eclipse-temurin-21
@@ -61,7 +62,7 @@ RUN command -v curl >/dev/null 2>&1 || (apt-get update && apt-get install -y --n
     && rm -rf /var/lib/apt/lists/*)
 WORKDIR /app
 COPY --from=build /out/integration-map-server.jar /app/integration-map-server.jar
-# map-config/application.yml is mounted at /app/config/application.yml (Spring Boot reads ./config/).
+# map-config/application.yml монтируется в /app/config/application.yml (Spring Boot читает ./config/).
 ENV INTEGRATION_MAP_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8080

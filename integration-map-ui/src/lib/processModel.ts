@@ -150,7 +150,7 @@ export function buildProcessModel(trace: TraceResponse, index: GraphIndex, fold:
         break;
       }
       case 'CHANNELS':
-        nodes.push({ id: node.id, type: 'channels', trace: node, step: node.step, partition, width: 196, height: 64, chips: [] });
+        nodes.push({ id: node.id, type: 'channels', trace: node, step: node.step, partition, width: 236, height: 64, chips: [] });
         break;
     }
   }

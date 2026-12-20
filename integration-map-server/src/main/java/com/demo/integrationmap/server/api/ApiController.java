@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The API the UI and scripts use. */
+/** The API the UI and scripts use. In offline mode POST /api/refresh re-reads the snapshot folder. */
 @RestController
 @RequestMapping("/api")
 public class ApiController {
@@ -44,9 +44,9 @@ public class ApiController {
     @GetMapping(value = "/descriptors/{service}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> descriptor(@PathVariable String service) {
         ServiceState state = collector.state(service)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No service " + service + " in the map"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Сервиса " + service + " нет на карте"));
         if (state.rawJson() == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, service + " hasn't reported yet");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, service + " ещё не прислал данные");
         }
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(state.rawJson());
     }

@@ -41,7 +41,7 @@ export function Toaster() {
             type="button"
             className="-mr-1 rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             onClick={() => setItems((list) => list.filter((x) => x.id !== m.id))}
-            aria-label="Dismiss"
+            aria-label="Закрыть"
           >
             <X className="size-3.5" />
           </button>

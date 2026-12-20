@@ -6,7 +6,7 @@ import { shortLocation } from '../../lib/format';
 import type { GraphIndex } from '../../lib/graphIndex';
 import { useSelect } from '../../state/selection';
 import { describeEnd } from '../table/TableView';
-import { cx, KindBadge, SEVERITY_META, SectionTitle, SeverityIcon, StatusBadge } from '../common/ui';
+import { cx, issueLabel, KindBadge, PART_LABEL, PROBLEM_LABEL, SEVERITY_META, SectionTitle, SeverityIcon, StatusBadge } from '../common/ui';
 
 export function Section({ title, right, children, className }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -44,13 +44,13 @@ export function OpRow({ index, op, showService = false }: { index: GraphIndex; o
             {showService ? <span className="font-sans font-medium">{op.service} · </span> : null}
             {op.kind === 'REST_IN' ? op.http?.path : op.kind === 'REST_OUT' ? op.callPath ?? op.label : op.label}
           </span>
-          {op.technical ? <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">technical</span> : null}
+          {op.technical ? <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">служебная</span> : null}
           {issues.length ? <SeverityIcon severity={issues.some((i) => i.severity === 'ERROR') ? 'ERROR' : 'WARN'} className="size-3.5 shrink-0" /> : null}
         </span>
         {op.description ? (
           <span className="block truncate text-[11.5px] text-slate-500 dark:text-slate-400">{op.description}</span>
         ) : (
-          <span className="block text-[11.5px] text-slate-500 italic dark:text-slate-400">no description</span>
+          <span className="block text-[11.5px] text-slate-500 italic dark:text-slate-400">нет описания</span>
         )}
       </span>
     </button>
@@ -86,7 +86,7 @@ export function LinkRow({ index, link, perspective }: { index: GraphIndex; link:
 
 export function IssueList({ issues, compact = false }: { issues: Issue[]; compact?: boolean }) {
   const select = useSelect();
-  if (!issues.length) return <div className="text-[12px] text-slate-500 dark:text-slate-400">No issues.</div>;
+  if (!issues.length) return <div className="text-[12px] text-slate-500 dark:text-slate-400">Проблем нет.</div>;
   const sorted = [...issues].sort((a, b) => ['ERROR', 'WARN', 'INFO'].indexOf(a.severity) - ['ERROR', 'WARN', 'INFO'].indexOf(b.severity));
   return (
     <ul className="space-y-1.5">
@@ -101,7 +101,7 @@ export function IssueList({ issues, compact = false }: { issues: Issue[]; compac
             >
               <SeverityIcon severity={issue.severity} className="mt-0.5 size-3.5" />
               <span className="min-w-0 flex-1">
-                <span className={cx('block text-[10.5px] font-semibold tracking-wide uppercase', meta.text)}>{issue.code.replace(/_/g, ' ')}</span>
+                <span className={cx('block text-[10.5px] font-semibold tracking-wide uppercase', meta.text)} title={issue.code}>{issueLabel(issue.code)}</span>
                 <span className="block text-[12.5px] text-slate-800 dark:text-slate-200">{issue.message}</span>
                 {!compact && issue.hint ? <span className="mt-0.5 block text-[11.5px] text-slate-600 dark:text-slate-400">{issue.hint}</span> : null}
                 {!compact && issue.location ? <span className="mt-0.5 block truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">{shortLocation(issue.location)}</span> : null}
@@ -114,7 +114,7 @@ export function IssueList({ issues, compact = false }: { issues: Issue[]; compac
   );
 }
 
-export function RawJson({ value, label = 'Raw JSON' }: { value: unknown; label?: string }) {
+export function RawJson({ value, label = 'Сырой JSON' }: { value: unknown; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -148,12 +148,12 @@ export function RawDescriptor({ service }: { service: string }) {
     <div>
       <button type="button" onClick={toggle} className="flex items-center gap-1.5 text-[12px] font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white" aria-expanded={open}>
         <ChevronRight className={cx('size-3.5 transition-transform', open && 'rotate-90')} />
-        <FileCode2 className="size-3.5" /> Raw descriptor
+        <FileCode2 className="size-3.5" /> Исходный дескриптор
       </button>
       {open ? (
         state.loading ? (
           <div className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
-            <LoaderCircle className="size-3.5 animate-spin" /> Loading…
+            <LoaderCircle className="size-3.5 animate-spin" /> Загрузка…
           </div>
         ) : state.error ? (
           <div className="mt-2 text-[12px] text-red-700 dark:text-red-300">{state.error}</div>
@@ -172,8 +172,8 @@ export function ContractDiff({ findings }: { findings: ContractFinding[] }) {
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
       <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
-        <div className="px-3 py-1.5">Writer sends</div>
-        <div className="border-l border-slate-200 px-3 py-1.5 dark:border-slate-700">Reader expects</div>
+        <div className="px-3 py-1.5">Отправитель передаёт</div>
+        <div className="border-l border-slate-200 px-3 py-1.5 dark:border-slate-700">Получатель ожидает</div>
       </div>
       {findings.map((f, i) => {
         const meta = SEVERITY_META[f.severity];
@@ -181,9 +181,9 @@ export function ContractDiff({ findings }: { findings: ContractFinding[] }) {
           <div key={`${f.part}-${f.path}-${i}`} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
             <div className={cx('flex items-center gap-1.5 px-3 pt-2 text-[11px]', meta.text)}>
               <SeverityIcon severity={f.severity} className="size-3" />
-              <span className="font-semibold">{f.problem.replace(/_/g, ' ').toLowerCase()}</span>
+              <span className="font-semibold" title={f.problem}>{PROBLEM_LABEL[f.problem] ?? f.problem.replace(/_/g, ' ').toLowerCase()}</span>
               <span className="text-slate-400">·</span>
-              <span className="text-slate-500 dark:text-slate-400">{f.part.toLowerCase()}</span>
+              <span className="text-slate-500 dark:text-slate-400">{PART_LABEL[f.part] ?? f.part.toLowerCase()}</span>
               <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{f.path}</span>
             </div>
             <div className="grid grid-cols-2 text-[12px]">
@@ -197,7 +197,7 @@ export function ContractDiff({ findings }: { findings: ContractFinding[] }) {
                 ) : (
                   <div className="mt-0.5 font-mono text-slate-800 dark:text-slate-200">{f.writer.type ?? '—'}</div>
                 )}
-                {f.problem === 'MISSING_FIELD' ? <div className="text-[11px] text-slate-500 dark:text-slate-400">not sent</div> : null}
+                {f.problem === 'MISSING_FIELD' ? <div className="text-[11px] text-slate-500 dark:text-slate-400">не передаётся</div> : null}
                 {f.writer.values ? <div className="mt-0.5 font-mono text-[11px] break-words text-slate-600 dark:text-slate-400">{f.writer.values.join(' · ')}</div> : null}
               </div>
               <div className="border-l border-slate-100 px-3 py-2 dark:border-slate-800">
@@ -211,7 +211,7 @@ export function ContractDiff({ findings }: { findings: ContractFinding[] }) {
                 </div>
                 {f.reader.required !== undefined ? (
                   <div className={cx('text-[11px]', f.reader.required ? 'font-medium text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400')}>
-                    {f.reader.required ? 'required' : 'optional'}
+                    {f.reader.required ? 'обязательное' : 'необязательное'}
                   </div>
                 ) : null}
                 {f.reader.values ? <div className="mt-0.5 font-mono text-[11px] break-words text-slate-600 dark:text-slate-400">{f.reader.values.join(' · ')}</div> : null}

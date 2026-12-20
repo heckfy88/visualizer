@@ -500,7 +500,7 @@
             "step": 5,
             "via": "card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "graphLink": "kafka:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1->ghost:topic:card-account-service|KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
-            "label": "unresolved topic",
+            "label": "топик не определён",
             "possible": false,
             "inferred": false,
             "loop": false
@@ -576,7 +576,7 @@
             "to": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
             "step": 8,
             "via": "card-production-service|SCHEDULED:VendorStatusPoller#pollVendorStatuses",
-            "label": "every PT5M",
+            "label": "раз в 5 мин",
             "possible": false,
             "inferred": true,
             "loop": false

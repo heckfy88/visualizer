@@ -39,6 +39,9 @@ export type JsonSchema = Record<string, unknown>;
 
 export interface GraphResponse {
   generatedAt: string; // ISO instant the graph was built
+  /** LIVE: the server polls the services. SNAPSHOT: descriptors were loaded from saved files; nothing is polled. */
+  mode?: 'LIVE' | 'SNAPSHOT';
+  snapshotTakenAt?: string; // ISO instant, SNAPSHOT mode only
   services: ServiceNode[];
   operations: OperationNode[];
   topics: TopicNode[];
@@ -51,6 +54,8 @@ export interface GraphResponse {
   /** service name -> schema name -> schema. Resolve $ref within the same service. */
   schemas: Record<string, Record<string, JsonSchema>>;
   stats: Stats;
+  /** integration-map.title: shown under the app name in the header */
+  title?: string;
 }
 
 export interface ServiceNode {
@@ -99,9 +104,9 @@ export interface OperationNode {
   /**
    * REST_IN   "POST /ui/api/v1/card-applications"
    * REST_OUT  "GET /api/v1/product-models/{productCode}"   (full path the call goes to)
-   * KAFKA_IN  "on card.decision.made"  or  "on pattern card\.production\..+" for topicPattern listeners
-   * KAFKA_OUT "publish card.decision.made"  or  "publish (unresolved topic)"
-   * SCHEDULED "cron 0 0 2 * * *"  or  "every PT5M"
+   * KAFKA_IN  "из card.decision.made"  or  "по шаблону card\.production\..+" for topicPattern listeners
+   * KAFKA_OUT "в card.decision.made"  or  "в (топик не определён)"
+   * SCHEDULED "cron 0 0 2 * * *"  or  "раз в 5 мин"
    */
   label: string;
   description?: string;

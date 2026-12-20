@@ -191,7 +191,7 @@ export function buildMapModel(index: GraphIndex, filters: Filters): MapModel {
     used.add(edge.source);
     used.add(edge.target);
   }
-  if (channelsVisible) nodes.push({ id: 'channels', kind: 'channels', width: 196, height: 64, chips: [] });
+  if (channelsVisible) nodes.push({ id: 'channels', kind: 'channels', width: 236, height: 64, chips: [] });
   for (const service of graph.services) {
     if (!visibleServices.has(service.name)) continue;
     const serviceChips = [...(chips.get(service.name)?.values() ?? [])].sort((a, b) => a.label.localeCompare(b.label));

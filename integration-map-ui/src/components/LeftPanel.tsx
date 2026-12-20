@@ -49,7 +49,7 @@ function Check({ checked, onChange, children, onOnly }: { checked: boolean; onCh
           onClick={onOnly}
           className="mr-1 hidden rounded px-1.5 py-0.5 text-[11px] text-slate-500 group-hover:block hover:bg-slate-200 hover:text-slate-800 focus-visible:block dark:hover:bg-slate-700 dark:hover:text-white"
         >
-          only
+          только
         </button>
       ) : null}
     </div>
@@ -75,45 +75,45 @@ function Legend() {
   return (
     <div className="space-y-2.5 px-5 py-4 text-[12px]">
       <div>
-        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Lines</div>
-        <LegendLine color="var(--edge-rest)" label="REST call" />
-        <LegendLine color="var(--edge-kafka)" dash="6 5" label="Kafka message" />
-        <LegendLine color="var(--edge-schedule)" dash="1.5 5" label="continues on schedule" />
-        <LegendLine color="var(--edge-channel)" dash="2 4" label="from web & mobile apps" />
-        <LegendLine color="var(--edge-possible)" width={1} label="possible (no trigger info)" />
+        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Линии</div>
+        <LegendLine color="var(--edge-rest)" label="REST-вызов" />
+        <LegendLine color="var(--edge-kafka)" dash="6 5" label="сообщение Kafka" />
+        <LegendLine color="var(--edge-schedule)" dash="1.5 5" label="продолжение по расписанию" />
+        <LegendLine color="var(--edge-channel)" dash="2 4" label="из каналов (веб, приложение)" />
+        <LegendLine color="var(--edge-possible)" width={1} label="возможный вызов" />
       </div>
       <div>
-        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Status</div>
-        <LegendLine color="var(--edge-broken)" label="missing / unresolved">
+        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Статус</div>
+        <LegendLine color="var(--edge-broken)" label="не найден / не определён">
           <CircleSlash className="size-3 text-red-600 dark:text-red-400" />
         </LegendLine>
-        <LegendLine color="var(--edge-mismatch)" label="contract mismatch">
+        <LegendLine color="var(--edge-mismatch)" label="расхождение контракта">
           <TriangleAlert className="size-3 text-amber-600 dark:text-amber-400" />
         </LegendLine>
-        <LegendLine color="var(--edge-sensitive)" width={2.4} label="sensitive data (overlay)">
+        <LegendLine color="var(--edge-sensitive)" width={2.4} label="чувствительные данные">
           <ShieldAlert className="size-3 text-violet-600 dark:text-violet-400" />
         </LegendLine>
       </div>
       <div>
-        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Nodes</div>
+        <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Узлы</div>
         <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-slate-600 dark:text-slate-300">
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-4 rounded-sm border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800" /> service
+            <span className="h-3 w-4 rounded-sm border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800" /> сервис
           </span>
           <span className="flex items-center gap-1.5">
-            <Radio className="size-3 text-slate-400" /> topic
+            <Radio className="size-3 text-slate-400" /> топик
           </span>
           <span className="flex items-center gap-1.5">
-            <Globe className="size-3 text-slate-400" /> external
+            <Globe className="size-3 text-slate-400" /> внешняя
           </span>
           <span className="flex items-center gap-1.5">
-            <CircleDashed className="size-3 text-red-500" /> ghost
+            <CircleDashed className="size-3 text-red-500" /> не найдено
           </span>
           <span className="flex items-center gap-1.5">
-            <MonitorSmartphone className="size-3 text-blue-500" /> channels
+            <MonitorSmartphone className="size-3 text-blue-500" /> каналы
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-4 rounded-sm border border-dashed border-slate-400" /> no data
+            <span className="h-3 w-4 rounded-sm border border-dashed border-slate-400" /> нет данных
           </span>
         </div>
       </div>
@@ -147,11 +147,11 @@ export function LeftPanel({ index }: { index?: GraphIndex }) {
 
   if (collapsed) {
     return (
-      <aside className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-white py-2 dark:border-slate-800 dark:bg-[#0f141d]" aria-label="Filters (collapsed)">
-        <IconButton label="Show filters" onClick={toggle}>
+      <aside className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-white py-2 dark:border-slate-800 dark:bg-[#0f141d]" aria-label="Фильтры (свёрнуты)">
+        <IconButton label="Показать фильтры" onClick={toggle}>
           <PanelLeftOpen className="size-4" />
         </IconButton>
-        {!filtersAreDefault(f) ? <span className="mt-1 size-2 rounded-full bg-blue-600 dark:bg-blue-400" title="Filters are active" /> : null}
+        {!filtersAreDefault(f) ? <span className="mt-1 size-2 rounded-full bg-blue-600 dark:bg-blue-400" title="Фильтры включены" /> : null}
       </aside>
     );
   }
@@ -160,29 +160,29 @@ export function LeftPanel({ index }: { index?: GraphIndex }) {
   for (const s of index?.graph.services ?? []) if (s.team) teamCounts.set(s.team, (teamCounts.get(s.team) ?? 0) + 1);
 
   return (
-    <aside className="flex w-[264px] shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0f141d]" aria-label="Filters">
+    <aside className="flex w-[264px] shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0f141d]" aria-label="Фильтры">
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 pr-2 pl-5 dark:border-slate-800">
         <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
-          <ListFilter className="size-4 text-slate-400" /> Filters
+          <ListFilter className="size-4 text-slate-400" /> Фильтры
         </span>
         <div className="flex items-center gap-1">
           {!filtersAreDefault(f) ? (
             <button type="button" onClick={() => url.setFilters(DEFAULT_FILTERS)} className="rounded px-1.5 py-0.5 text-[12px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10">
-              Reset
+              Сбросить
             </button>
           ) : null}
-          <IconButton label="Hide filters" onClick={toggle} className="size-7">
+          <IconButton label="Скрыть фильтры" onClick={toggle} className="size-7">
             <PanelLeftClose className="size-4" />
           </IconButton>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Group
-          title="Teams"
+          title="Команды"
           right={
             f.hiddenTeams.size ? (
               <button type="button" className="text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400" onClick={() => set({ hiddenTeams: new Set() })}>
-                all
+                все
               </button>
             ) : undefined
           }
@@ -213,7 +213,7 @@ export function LeftPanel({ index }: { index?: GraphIndex }) {
             </div>
           )}
         </Group>
-        <Group title="Links">
+        <Group title="Связи">
           <Check checked={f.rest} onChange={(v) => set({ rest: v })}>
             REST
           </Check>
@@ -221,22 +221,22 @@ export function LeftPanel({ index }: { index?: GraphIndex }) {
             Kafka
           </Check>
         </Group>
-        <Group title="Audience">
+        <Group title="Аудитория">
           <Check checked={f.ui} onChange={(v) => set({ ui: v })}>
-            <MonitorSmartphone className="size-3.5 text-slate-400" /> UI-facing
+            <MonitorSmartphone className="size-3.5 text-slate-400" /> Для UI
           </Check>
           <Check checked={f.internal} onChange={(v) => set({ internal: v })}>
-            <Layers className="size-3.5 text-slate-400" /> Internal
+            <Layers className="size-3.5 text-slate-400" /> Внутренние
           </Check>
           <Check checked={f.external} onChange={(v) => set({ external: v })}>
-            <Globe className="size-3.5 text-slate-400" /> External
+            <Globe className="size-3.5 text-slate-400" /> Внешние
           </Check>
         </Group>
-        <Group title="View">
-          <Switch checked={f.technical} onChange={(v) => set({ technical: v })} label="Show technical" hint="Admin endpoints, cache eviction, replays" icon={<Wrench className="size-3.5 text-slate-400" />} />
-          <Switch checked={f.fold} onChange={(v) => set({ fold: v })} label="Fold shared services" hint="Show hubs like product-catalog as chips on their callers" icon={<Layers className="size-3.5 text-slate-400" />} />
-          <Switch checked={f.issuesOnly} onChange={(v) => set({ issuesOnly: v })} label="Issues only" icon={f.issuesOnly ? <EyeOff className="size-3.5 text-slate-400" /> : <Eye className="size-3.5 text-slate-400" />} />
-          <Switch checked={f.sensitive} onChange={(v) => set({ sensitive: v })} label="Sensitive-data overlay" icon={<ShieldAlert className="size-3.5 text-violet-500" />} />
+        <Group title="Вид">
+          <Switch checked={f.technical} onChange={(v) => set({ technical: v })} label="Служебные операции" hint="Админ-эндпоинты, сброс кэша, повторная отправка сообщений" icon={<Wrench className="size-3.5 text-slate-400" />} />
+          <Switch checked={f.fold} onChange={(v) => set({ fold: v })} label="Сворачивать хабы" hint="Показывать хабы (например, product-catalog) плашками на вызывающих сервисах" icon={<Layers className="size-3.5 text-slate-400" />} />
+          <Switch checked={f.issuesOnly} onChange={(v) => set({ issuesOnly: v })} label="Только проблемы" icon={f.issuesOnly ? <EyeOff className="size-3.5 text-slate-400" /> : <Eye className="size-3.5 text-slate-400" />} />
+          <Switch checked={f.sensitive} onChange={(v) => set({ sensitive: v })} label="Чувствительные данные" icon={<ShieldAlert className="size-3.5 text-violet-500" />} />
         </Group>
         <div className="border-t border-slate-100 dark:border-slate-800">
           <Legend />

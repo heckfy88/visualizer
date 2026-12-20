@@ -493,7 +493,7 @@
             "severity": "WARN",
             "operation": "KAFKA_OUT:CardAuditPublisher#publish:unresolved-1",
             "location": "com.demo.cards.account.audit.CardAuditPublisher#publish:19",
-            "message": "The topic is built at runtime (string concatenation). Declare it with @IntegrationInfo(topic = \"...\")."
+            "message": "Топик собирается во время выполнения (конкатенация строк). Укажите его через @IntegrationInfo(topic = \"...\")."
         }
     ]
 }
