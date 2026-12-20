@@ -16,6 +16,7 @@ After v1, at the user's request:
 - [x] Line colours by type (decision 26)
 - [x] Russian UI, server messages, starter warnings and docs (decision 27)
 - [x] `export` command and offline snapshot mode; local build without Docker; `docs/real-services.md` (decision 28)
+- [x] Starter for Spring Boot 4 (`integration-map-spring-boot4-starter`, same sources, tests on Boot 3.5 and 4.1) (decision 29)
 
 ## Local build notes
 

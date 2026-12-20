@@ -97,6 +97,25 @@
         </dependencies>
     </dependencyManagement>
 
+    <profiles>
+        <profile>
+            <!--
+              The same starter built for Spring Boot 4 (its own parent: spring-boot-starter-parent 4.x). On unless
+              -Dno-boot4 is given; the Docker demo build gives it, since the demo services are Spring Boot 3 and a
+              mirror in a closed network may not carry Spring Boot 4.
+            -->
+            <id>boot4</id>
+            <activation>
+                <property>
+                    <name>!no-boot4</name>
+                </property>
+            </activation>
+            <modules>
+                <module>integration-map-spring-boot4-starter</module>
+            </modules>
+        </profile>
+    </profiles>
+
     <build>
         <pluginManagement>
             <plugins>

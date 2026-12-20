@@ -14,14 +14,21 @@ import java.util.concurrent.atomic.AtomicReference;
 public class DescriptorHolder {
 
     private final AtomicReference<JsonNode> descriptor = new AtomicReference<>();
+    private final AtomicReference<String> json = new AtomicReference<>();
     private final CountDownLatch ready = new CountDownLatch(1);
 
     public JsonNode get() {
         return descriptor.get();
     }
 
-    void set(JsonNode json) {
-        descriptor.set(json);
+    /** The descriptor rendered as JSON once, or null while the scan runs. */
+    public String json() {
+        return json.get();
+    }
+
+    void set(JsonNode node) {
+        json.set(node.toString()); // Jackson 2 renders a tree as JSON
+        descriptor.set(node);
         ready.countDown();
     }
 

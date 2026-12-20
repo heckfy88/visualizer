@@ -4,8 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Duration;
 
@@ -21,14 +22,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Milestone 2: REST_IN, REST_OUT, KAFKA_IN and schemas. */
 @FixtureTest
-@AutoConfigureMockMvc
 class CollectTest {
 
     @Autowired
     DescriptorHolder holder;
 
     @Autowired
-    MockMvc mvc;
+    WebApplicationContext context;
 
     JsonNode d;
 
@@ -50,10 +50,19 @@ class CollectTest {
 
     @Test
     void endpointServesTheDescriptor() throws Exception {
-        mvc.perform(get("/actuator/integrations"))
+        // built by hand: the MockMvc auto-configuration lives in different packages in Spring Boot 3 and 4
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        String body = mvc.perform(get("/actuator/integrations").accept("application/json"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.service.name").value("fixture-service"))
-                .andExpect(jsonPath("$.operations").isArray());
+                .andExpect(jsonPath("$.operations").isArray())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        // the same JSON as the scan built, Cyrillic warnings included (UTF-8 end to end)
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        assertThat(json.readTree(body)).isEqualTo(json.readTree(d.toString()));
+        assertThat(body).contains("Топик");
+        // kept for comparing what the Spring Boot 3 and Spring Boot 4 builds of the starter produce
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target", "fixture-descriptor.json"), body);
     }
 
     @Test

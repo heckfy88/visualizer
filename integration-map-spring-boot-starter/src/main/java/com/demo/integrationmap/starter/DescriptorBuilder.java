@@ -13,6 +13,8 @@ import com.demo.integrationmap.starter.schema.SchemaGenerator;
 import com.demo.integrationmap.starter.support.Types;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.PropertyNamingStrategy;
 import io.swagger.v3.core.util.Json;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackages;
@@ -214,7 +216,37 @@ public class DescriptorBuilder {
                 // some mapper subclasses can't be copied
             }
         }
-        return Json.mapper().copy();
+        // No Jackson 2 mapper in the context: Spring Boot 4 configures Jackson 3, which swagger-core can't use.
+        // Carry over what changes property names, so schemas still match the JSON the service writes.
+        ObjectMapper mapper = Json.mapper().copy();
+        PropertyNamingStrategy naming = namingStrategy(
+                applicationContext.getEnvironment().getProperty("spring.jackson.property-naming-strategy"));
+        if (naming != null) {
+            mapper.setPropertyNamingStrategy(naming);
+        }
+        return mapper;
+    }
+
+    /**
+     * {@code SNAKE_CASE}, {@code snake_case} or a strategy class name of either Jackson
+     * ({@code …PropertyNamingStrategies$SnakeCaseStrategy}) → the Jackson 2 strategy; null if unknown.
+     */
+    static PropertyNamingStrategy namingStrategy(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String name = value.trim();
+        name = name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('$')) + 1);
+        if (name.endsWith("Strategy")) {
+            name = name.substring(0, name.length() - "Strategy".length())
+                    .replaceAll("([a-z0-9])([A-Z])", "$1_$2");
+        }
+        try {
+            Object strategy = PropertyNamingStrategies.class.getField(name.toUpperCase(java.util.Locale.ROOT)).get(null);
+            return strategy instanceof PropertyNamingStrategy s ? s : null;
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
     public String summary() {

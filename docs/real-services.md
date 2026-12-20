@@ -11,7 +11,8 @@
                     java -jar integration-map-server.jar --snapshot=snapshot ──▶ UI http://localhost:8090
 ```
 
-1. **Стартер** (`integration-map-spring-boot-starter`) — зависимость, которую добавляют в сервис. Сразу после
+1. **Стартер** (`integration-map-spring-boot-starter` для Spring Boot 3, `integration-map-spring-boot4-starter` для
+   Spring Boot 4) — зависимость, которую добавляют в сервис. Сразу после
    старта он один раз сканирует сервис: контроллеры Spring MVC, Feign-клиенты, `@KafkaListener`, `@Scheduled`,
    байткод всех `KafkaTemplate.send(...)`, схемы DTO. Трафик для этого не нужен, ничего не перехватывается,
    бины не создаются; сканирование идёт в фоне, ошибки становятся предупреждениями. Результат — **дескриптор**
@@ -24,7 +25,7 @@
 
 ## Что нужно
 
-- Сервисы: Spring Boot 3.x, Java 17+. Spring Boot 2.7 (javax) не поддерживается.
+- Сервисы: Spring Boot 3.x или 4.x, Java 17+ (проверено на 3.5 и 4.1). Spring Boot 2.7 (javax) не поддерживается.
 - Для сборки: JDK 21, Maven 3.9+, Node 20+. Для показа — только Java 21.
 
 ## 1. Собрать
@@ -36,7 +37,8 @@
 Получится:
 
 - `dist/integration-map-server.jar` — сервер карты с UI внутри (один файл, около 25 МБ);
-- стартер `com.demo:integration-map-spring-boot-starter:0.1.0` в локальном Maven-репозитории `~/.m2`.
+- два стартера в локальном Maven-репозитории `~/.m2`: `com.demo:integration-map-spring-boot-starter:0.1.0`
+  (Spring Boot 3) и `com.demo:integration-map-spring-boot4-starter:0.1.0` (Spring Boot 4).
 
 На Windows или вручную — те же шаги:
 
@@ -44,30 +46,45 @@
 cd integration-map-ui && npm ci && npm run build && cd ..
 mkdir -p integration-map-server/src/main/resources/static
 cp -R integration-map-ui/dist/. integration-map-server/src/main/resources/static/
-mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter,integration-map-server -am install
+mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter,integration-map-spring-boot4-starter,integration-map-server -am install
 ```
 
 Если сервисы собираются в CI из корпоративного Nexus/Artifactory, опубликуйте туда стартер вместе с core и
 родительским pom (`-am` включает их все; `nexus` — id сервера с паролем из `settings.xml`):
 
 ```bash
-mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter -am deploy \
+mvn -DskipTests -pl integration-map-core,integration-map-spring-boot-starter,integration-map-spring-boot4-starter -am deploy \
     -DaltDeploymentRepository=nexus::https://nexus.example.local/repository/maven-releases/
 ```
 
 ## 2. Подключить стартер к сервисам
 
-Maven:
+Стартер есть в двух вариантах — по версии Spring Boot сервиса. Код у них один и тот же (вариант для Boot 4 собирается
+из тех же исходников), тесты одни и те же, дескрипторы получаются одинаковые:
+
+| Сервис | artifactId |
+|---|---|
+| Spring Boot 3.x | `integration-map-spring-boot-starter` |
+| Spring Boot 4.x | `integration-map-spring-boot4-starter` |
 
 ```xml
 <dependency>
     <groupId>com.demo</groupId>
-    <artifactId>integration-map-spring-boot-starter</artifactId>
+    <artifactId>integration-map-spring-boot-starter</artifactId>   <!-- на Spring Boot 4: integration-map-spring-boot4-starter -->
     <version>0.1.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("com.demo:integration-map-spring-boot-starter:0.1.0")` и `mavenLocal()` в `repositories`.
+Gradle: `implementation("com.demo:integration-map-spring-boot-starter:0.1.0")` (или `…-boot4-starter…`) и
+`mavenLocal()` в `repositories`.
+
+Во время миграции на одной карте спокойно живут сервисы на обеих версиях. Когда сервис переезжает на Spring Boot 4,
+в нём меняется только `artifactId`; настройки остаются прежними.
+
+На Spring Boot 4 сервис пишет JSON через Jackson 3, а схемы стартер строит на Jackson 2 (на нём работает
+swagger-core). Если сервис меняет имена полей в JSON, задайте это свойством
+`spring.jackson.property-naming-strategy` (например, `SNAKE_CASE`) — стартер его учтёт. Стратегия, заданная только
+в коде (`JsonMapperBuilderCustomizer`), в схемы не попадёт.
 
 Настройки — лучше в профиле тестового стенда (дескриптор раскрывает внутреннюю топологию):
 

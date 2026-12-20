@@ -9,7 +9,8 @@
 [сервис + стартер] --GET /actuator/integrations--> [integration-map-server] --/api/*--> [UI в браузере]
 ```
 
-- **`integration-map-spring-boot-starter`** — зависимость, которую добавляют в сервис. Сразу после старта она
+- **`integration-map-spring-boot-starter`** (Spring Boot 3) и **`integration-map-spring-boot4-starter`** (Spring Boot 4,
+  из тех же исходников) — зависимость, которую добавляют в сервис. Сразу после старта она
   один раз сканирует сервис (маппинги Spring MVC, Feign-клиенты, `@KafkaListener`, задачи `@Scheduled` и байткод
   каждого `KafkaTemplate.send(...)`), находит, какие исходящие вызовы запускает каждая точка входа, строит
   OpenAPI-схемы всех сообщений и отдаёт результат по `GET /actuator/integrations`.
@@ -88,17 +89,19 @@ reference-data — под `/reference`). Описания операций и DT
 
 ## Подключить стартер к сервису
 
-1. Добавьте зависимость (Spring Boot 3.x, Java 17+):
+1. Добавьте зависимость (Java 17+). Сервисам на Spring Boot 3.x — `integration-map-spring-boot-starter`, на
+   Spring Boot 4.x — `integration-map-spring-boot4-starter` (проверено на 3.5 и 4.1):
 
    ```xml
    <dependency>
        <groupId>com.demo</groupId>
-       <artifactId>integration-map-spring-boot-starter</artifactId>
+       <artifactId>integration-map-spring-boot-starter</artifactId>   <!-- или integration-map-spring-boot4-starter -->
        <version>0.1.0</version>
    </dependency>
    ```
 
-   Без Docker стартер ставится в `~/.m2` скриптом `./scripts/build-local.sh`.
+   Код и тесты у вариантов общие, дескрипторы одинаковые, так что во время миграции на одной карте живут сервисы на
+   обеих версиях. Без Docker оба стартера ставятся в `~/.m2` скриптом `./scripts/build-local.sh`.
 
 2. Включите его и откройте эндпоинт — только в профиле стенда (дескриптор раскрывает внутреннюю топологию):
 
@@ -275,7 +278,8 @@ java -jar integration-map-server.jar --help
 ```
 pom.xml                                 родительский: модули, BOM, версии (Spring Boot 3.5.16, Spring Cloud 2025.0.3, ...)
 integration-map-core/                   модель дескриптора, JSON, анализ байткода (ASM); без Spring Boot
-integration-map-spring-boot-starter/    автоконфигурация, сборщики, схемы, actuator-эндпоинт (+ тесты на фикстурах)
+integration-map-spring-boot-starter/    автоконфигурация, сборщики, схемы, actuator-эндпоинт (+ тесты на фикстурах); Spring Boot 3
+integration-map-spring-boot4-starter/   те же исходники и тесты, собранные на Spring Boot 4.1 (свой parent; без -Dno-boot4 входит в сборку)
 integration-map-server/                 сбор, граф, проверки, трассировка, REST API, export, офлайн-режим, раздаёт UI (+ golden-тест)
 integration-map-ui/                     React + TypeScript + Vite, @xyflow/react, elkjs, Tailwind
 demo/                                   10 демо-сервисов (один на Kotlin)
@@ -296,6 +300,9 @@ DECISIONS.md, PROGRESS.md               решения там, где специ
 ```bash
 mvn test
 ```
+
+`mvn test` гоняет тесты стартера дважды — на Spring Boot 3.5 и на 4.1 (модуль `integration-map-spring-boot4-starter`;
+первая сборка скачивает Spring Boot 4). `-Dno-boot4` его пропускает — так собирается Docker-демо.
 
 UI в режиме разработки (горячая перезагрузка, `/api` проксируется на :8090, где работает демо в Docker):
 

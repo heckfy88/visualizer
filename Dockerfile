@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/root/.m2 \
         "$MAVEN_MIRROR_URL" > /tmp/settings.xml; \
       SETTINGS="-s /tmp/settings.xml"; \
     fi; \
-    mvn -B --no-transfer-progress -DskipTests $SETTINGS package \
+    mvn -B --no-transfer-progress -DskipTests -Dno-boot4 $SETTINGS package \
     && mkdir -p /out/services \
     && cp demo/*/target/*-service.jar /out/services/ \
     && cp integration-map-server/target/integration-map-server.jar /out/

@@ -85,3 +85,15 @@ Choices made where the spec left room. Newest last.
     Boot, so `${ENV}` placeholders work. Services may set request `headers` (secured actuators).
     `scripts/build-local.sh` builds `dist/integration-map-server.jar` with the UI and installs the starter into
     `~/.m2`; `docs/real-services.md` is the step-by-step guide.
+29. **Spring Boot 3 and 4, one code base** (the user's services run Spring Boot 3.5 and are migrating to 4.1):
+    two artifacts, `integration-map-spring-boot-starter` (Boot 3) and `integration-map-spring-boot4-starter`
+    (Boot 4), built from the same sources and tests, so a fix always lands in both and `mvn test` runs the fixture
+    suite on Boot 3.5.16 and on Boot 4.1.4. The Boot 4 module has no sources of its own: its parent is
+    `spring-boot-starter-parent` 4.1.4 and build-helper adds the Boot 3 starter's `src/main/java` and
+    `src/test/java`. It sits in a default-on profile; `-Dno-boot4` (the Docker demo build) leaves it out, so the
+    demo needs no Spring Boot 4 artifacts. Spring Cloud for Boot 4.1 is the 2025.1 train (2025.1.6: OpenFeign 5.0.4);
+    2026.0 requires Boot 4.2 and fails its compatibility check on 4.1. Two code changes made the sources work on
+    both: the endpoint returns ready-made JSON (a String with `produces = application/json`) instead of a Jackson 2
+    `JsonNode`, which Boot 4's Jackson 3 actuator would write as a bean (`{"array":false,...}`); and without a
+    Jackson 2 `ObjectMapper` bean (Boot 4) schemas use swagger's mapper plus `spring.jackson.property-naming-strategy`.
+    The fixture's descriptor is byte-for-byte the same on both lines apart from `generatedAt`.
