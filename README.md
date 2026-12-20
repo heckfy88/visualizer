@@ -44,8 +44,8 @@ java -jar dist/integration-map-server.jar describe card-account-service.jar scor
 ```
 
 `describe` запускает `main` сервиса до загрузки контекста и останавливает его, как Spring при AOT-сборке: бины не
-создаются, никто никуда не подключается. Подробности и ограничения — в
-[docs/real-services.md](docs/real-services.md#без-запуска-сервисов-дескриптор-из-jar).
+создаются, никто никуда не подключается. Пошагово для рабочего компьютера — [docs/at-work.md](docs/at-work.md),
+подробности и ограничения — в [docs/real-services.md](docs/real-services.md#без-запуска-сервисов-дескриптор-из-jar).
 
 ## Запустить демо
 
@@ -302,6 +302,7 @@ integration-map-ui/                     React + TypeScript + Vite, @xyflow/react
 demo/                                   10 демо-сервисов (один на Kotlin)
 map-config/application.yml              конфигурация сервера для демо: сервисы, сценарии, правила
 docs/real-services.md                   как показать карту на своих сервисах без Docker
+docs/at-work.md                         пошагово: карта из jar сервисов, которые не запустить
 docs/map.example.yml                    шаблон конфигурации для своих сервисов
 scripts/build-local.sh                  сборка без Docker: dist/integration-map-server.jar и стартер в ~/.m2
 scripts/verify.mjs                      живая проверка демо (Node 18+, без зависимостей)
